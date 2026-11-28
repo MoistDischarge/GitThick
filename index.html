@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Progressive Strength Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
+<style>
+ html,body{background:#09090b;color:#f4f4f5;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+ input,textarea,select{background:#27272a;border-radius:.6rem;outline:none;color:#f4f4f5}
+ input:focus,textarea:focus,select:focus{box-shadow:0 0 0 2px #3b82f6}
+ input[type=number]::-webkit-inner-spin-button{display:none}
+ .pb{padding-bottom:calc(env(safe-area-inset-bottom) + 5.5rem)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect}=React;
+
+/* ---------- Lucide icon paths (inlined so the app works offline) ---------- */
+const IC={plus:"M5 12h14M12 5v14",x:"M18 6 6 18M6 6l12 12",check:"M20 6 9 17l-5-5",
+trash:"M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+play:"m6 3 14 9-14 9z",home:"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10",
+dumb:"m6.5 6.5 11 11M21 21l-1-1M3 3l1 1M18 22l4-4M2 6l4-4M3 10l7-7M14 21l7-7",
+clock:"M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
+list:"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+copy:"M8 8h12v12H8zM4 16V4h12",edit:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",
+gear:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1"};
+const I=({n,s=20,c=""})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={c}><path d={IC[n]}/></svg>;
+
+/* ---------- Data ---------- */
+const MUSCLES=["Chest","Back","Shoulders","Biceps","Triceps","Legs","Glutes","Core"];
+const L=(m,e,list)=>list.map(n=>({id:(e+"-"+n).toLowerCase().replace(/\W+/g,"-"),name:n,muscle:m,equip:e}));
+const LIB=[
+...L("Chest","Cable",["Cable Chest Fly","Low-to-High Cable Fly","High-to-Low Cable Fly","Cable Crossover","Cable Chest Press"]),
+...L("Chest","Dumbbell",["DB Bench Press","DB Incline Press","DB Decline Press","DB Chest Fly","DB Floor Press"]),
+...L("Back","Cable",["Lat Pulldown","Seated Cable Row","Single-Arm Cable Row","Straight-Arm Pulldown","Cable Face Pull"]),
+...L("Back","Dumbbell",["DB One-Arm Row","DB Chest-Supported Row","DB Pullover","DB Renegade Row"]),
+...L("Shoulders","Cable",["Cable Lateral Raise","Cable Front Raise","Cable Rear Delt Fly","Cable Upright Row"]),
+...L("Shoulders","Dumbbell",["DB Shoulder Press","DB Lateral Raise","DB Arnold Press","DB Rear Delt Fly","DB Shrug"]),
+...L("Biceps","Cable",["Cable Curl","Cable Hammer Curl (Rope)","Cable Preacher Curl","Bayesian Cable Curl"]),
+...L("Biceps","Dumbbell",["DB Bicep Curl","DB Hammer Curl","DB Incline Curl","DB Concentration Curl"]),
+...L("Triceps","Cable",["Tricep Pushdown","Rope Pushdown","Overhead Cable Extension","Cable Kickback"]),
+...L("Triceps","Dumbbell",["DB Skull Crusher","DB Overhead Extension","DB Tricep Kickback"]),
+...L("Legs","Dumbbell",["DB Goblet Squat","DB Romanian Deadlift","DB Walking Lunge","DB Bulgarian Split Squat","DB Step-Up","DB Calf Raise"]),
+...L("Legs","Cable",["Cable Pull-Through","Cable Leg Extension","Cable Squat"]),
+...L("Glutes","Cable",["Cable Glute Kickback","Cable Hip Abduction"]),
+...L("Glutes","Dumbbell",["DB Hip Thrust","DB Sumo Squat"]),
+...L("Core","Cable",["Cable Crunch","Cable Woodchop","Pallof Press"]),
+...L("Core","Dumbbell",["DB Russian Twist","DB Side Bend"]),
+];
+const find=n=>LIB.find(e=>e.name===n).id;
+const TEMPLATES=[
+{name:"Push Day (DB + Cable)",notes:"Chest, shoulders, triceps",ex:["DB Bench Press","DB Incline Press","Cable Chest Fly","DB Shoulder Press","Cable Lateral Raise","Tricep Pushdown"].map(find)},
+{name:"Pull Day (DB + Cable)",notes:"Back and biceps",ex:["Lat Pulldown","Seated Cable Row","DB One-Arm Row","Cable Face Pull","DB Hammer Curl","Cable Curl"].map(find)},
+{name:"Leg Day (DB + Cable)",notes:"Quads, hamstrings, glutes",ex:["DB Goblet Squat","DB Romanian Deadlift","DB Bulgarian Split Squat","Cable Pull-Through","Cable Glute Kickback","DB Calf Raise"].map(find)},
+{name:"Full Body Dumbbell",notes:"Minimal equipment",ex:["DB Goblet Squat","DB Bench Press","DB One-Arm Row","DB Shoulder Press","DB Bicep Curl","DB Skull Crusher"].map(find)},
+{name:"Upper Body Cable",notes:"Cable stack only",ex:["Cable Chest Press","Lat Pulldown","Cable Lateral Raise","Cable Curl","Rope Pushdown","Cable Crunch"].map(find)},
+];
+
+/* ---------- Helpers ---------- */
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+function useLS(k,d){
+ const [v,setV]=useState(()=>{try{const s=localStorage.getItem(k);return s?JSON.parse(s):d}catch{return d}});
+ useEffect(()=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},[k,v]);
+ return [v,setV];
+}
+const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+ return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+const conv=(w,from,to)=>w===""||from===to?w:String(Math.round((from==="lbs"?w/2.2046:w*2.2046)*2)/2);
+let ctx;
+function beep(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+ [0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
+ g.gain.setValueAtTime(.25,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.18);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.2)})}catch{}}
+const Btn=({c="",...p})=><button {...p} className={"active:scale-95 transition rounded-xl font-semibold min-h-[48px] px-4 "+c}/>;
+
+/* ---------- App ---------- */
+function App(){
+ const [tab,setTab]=useState("home");
+ const [custom,setCustom]=useLS("hv_custom",[]);
+ const [routines,setRoutines]=useLS("hv_routines",[]);
+ const [logs,setLogs]=useLS("hv_logs",[]);
+ const [cfg,setCfg]=useLS("hv_cfg",{unit:"lbs",rest:90,sound:true,vibe:true});
+ const [aw,setAw]=useLS("hv_active",null);
+ const [rest,setRest]=useState(null);
+ const [now,setNow]=useState(Date.now());
+ const [edit,setEdit]=useState(null);
+ const [picker,setPicker]=useState(null);
+ const [showCfg,setShowCfg]=useState(false);
+ const all=[...LIB,...custom];
+ const ex=id=>all.find(e=>e.id===id)||{name:"Deleted exercise",muscle:"",equip:""};
+
+ useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(t)},[]);
+ useEffect(()=>{
+  if(rest&&!rest.done&&now>=rest.end){
+   if(cfg.sound)beep(); if(cfg.vibe&&navigator.vibrate)navigator.vibrate([300,100,300]);
+   setRest({...rest,done:true});
+  } else if(rest&&rest.done&&now>rest.end+5000)setRest(null);
+ },[now,rest]);
+ useEffect(()=>{if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})},[]);
+
+ const prev=(id,i)=>{for(const l of logs){const e=l.ex.find(x=>x.id===id);if(e&&e.sets[i])return{...e.sets[i],unit:e.unit||l.unit}}return null};
+ const newSet=()=>({w:"",r:"",done:false});
+ const start=(r)=>{
+  if(aw&&!confirm("Replace the active workout?"))return;
+  setAw({name:r?r.name:"Quick Workout",start:Date.now(),unit:cfg.unit,ex:(r?r.ex:[]).map(id=>({id,sets:[newSet(),newSet(),newSet()]}))});
+  setRest(null);setTab("workout");
+ };
+ const upd=fn=>setAw(a=>{const n=JSON.parse(JSON.stringify(a));fn(n);return n});
+ const toggleUnit=u=>{setCfg({...cfg,unit:u});if(aw)upd(a=>{a.ex.forEach(e=>e.sets.forEach(s=>s.w=conv(s.w,a.unit,u)));a.unit=u})};
+ const finish=()=>{
+  const exs=aw.ex.map(e=>({id:e.id,name:ex(e.id).name,unit:aw.unit,sets:e.sets.filter(s=>s.done).map(s=>({w:+s.w||0,r:+s.r||0}))})).filter(e=>e.sets.length);
+  if(!exs.length&&!confirm("No completed sets. Discard workout?"))return;
+  if(exs.length)setLogs([{id:uid(),name:aw.name,date:aw.start,dur:Math.floor((Date.now()-aw.start)/1000),unit:aw.unit,ex:exs},...logs]);
+  setAw(null);setRest(null);setTab("history");
+ };
+ const openPicker=cb=>setPicker(()=>cb);
+ const saveRoutine=r=>{setRoutines(rs=>rs.some(x=>x.id===r.id)?rs.map(x=>x.id===r.id?r:x):[...rs,r]);setEdit(null)};
+ const tabs=[["home","home","Routines"],["workout","play","Workout"],["history","clock","History"],["library","dumb","Library"]];
+
+ return <div className="max-w-xl mx-auto min-h-screen">
+  <header className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-2">
+   <h1 className="text-xl font-extrabold tracking-tight">Strength<span className="text-blue-500">Log</span></h1>
+   <button onClick={()=>setShowCfg(true)} className="p-3 text-zinc-400"><I n="gear"/></button>
+  </header>
+  <main className="px-4 pb">
+   {tab==="home"&&<Home {...{routines,setRoutines,start,setEdit,ex,aw,setTab}}/>}
+   {tab==="workout"&&<Workout {...{aw,upd,ex,prev,newSet,cfg,rest,setRest,now,finish,setAw,openPicker,toggleUnit,start}}/>}
+   {tab==="history"&&<History {...{logs,setLogs}}/>}
+   {tab==="library"&&<Library {...{all,custom,setCustom}}/>}
+  </main>
+  {rest&&tab!=="workout"&&<RestBar {...{rest,setRest,now}} float/>}
+  <nav className="fixed bottom-0 inset-x-0 bg-zinc-900/95 backdrop-blur border-t border-zinc-800 pb-[env(safe-area-inset-bottom)]">
+   <div className="max-w-xl mx-auto grid grid-cols-4">
+    {tabs.map(([k,i,l])=><button key={k} onClick={()=>setTab(k)} className={"py-3 flex flex-col items-center gap-1 text-xs "+(tab===k?"text-blue-500":"text-zinc-500")}>
+     <I n={i} s={24}/>{l}{k==="workout"&&aw&&<span className="absolute mt-[-2px] ml-8 w-2 h-2 rounded-full bg-green-500"/>}</button>)}
+   </div>
+  </nav>
+  {edit&&<Editor {...{edit,setEdit,ex,openPicker,saveRoutine}}/>}
+  {picker&&<Picker all={all} onPick={id=>{picker(id);setPicker(null)}} onClose={()=>setPicker(null)}/>}
+  {showCfg&&<Settings {...{cfg,setCfg,toggleUnit,onClose:()=>setShowCfg(false)}}/>}
+ </div>;
+}
+
+/* ---------- Home / Routines ---------- */
+function Home({routines,setRoutines,start,setEdit,ex,aw,setTab}){
+ const names=r=>r.ex.slice(0,4).map(id=>ex(id).name).join(", ")+(r.ex.length>4?"…":"");
+ return <div className="space-y-5">
+  {aw&&<Btn onClick={()=>setTab("workout")} c="w-full bg-green-600">Resume active workout</Btn>}
+  <Btn onClick={()=>start(null)} c="w-full bg-blue-600 text-lg">Start Empty Workout</Btn>
+  <div className="flex items-center justify-between"><h2 className="font-bold text-lg">My Routines</h2>
+   <Btn onClick={()=>setEdit({id:uid(),name:"",notes:"",ex:[]})} c="bg-zinc-800 text-blue-400 flex items-center gap-1 !min-h-[40px]"><I n="plus" s={16}/>New</Btn></div>
+  {!routines.length&&<p className="text-zinc-500 text-sm">No routines yet. Create one or clone a template below.</p>}
+  {routines.map(r=><div key={r.id} className="bg-zinc-900 rounded-2xl p-4 space-y-3">
+   <div><div className="font-bold">{r.name||"Untitled"}</div>{r.notes&&<div className="text-xs text-zinc-400">{r.notes}</div>}
+    <div className="text-xs text-zinc-500 mt-1">{names(r)||"No exercises"}</div></div>
+   <div className="flex gap-2">
+    <Btn onClick={()=>start(r)} c="flex-1 bg-blue-600">Start</Btn>
+    <Btn onClick={()=>setEdit(r)} c="bg-zinc-800"><I n="edit"/></Btn>
+    <Btn onClick={()=>confirm("Delete routine?")&&setRoutines(routines.filter(x=>x.id!==r.id))} c="bg-zinc-800 text-red-400"><I n="trash"/></Btn>
+   </div></div>)}
+  <h2 className="font-bold text-lg pt-2">Preset Templates</h2>
+  {TEMPLATES.map(t=><div key={t.name} className="bg-zinc-900 rounded-2xl p-4 flex items-center gap-3">
+   <div className="flex-1"><div className="font-semibold">{t.name}</div><div className="text-xs text-zinc-500">{t.ex.map(id=>ex(id).name).join(", ")}</div></div>
+   <Btn onClick={()=>setRoutines([...routines,{...t,id:uid(),ex:[...t.ex]}])} c="bg-zinc-800 text-blue-400 flex items-center gap-1 !px-3"><I n="copy" s={16}/>Clone</Btn>
+  </div>)}
+ </div>;
+}
+
+/* ---------- Routine editor ---------- */
+function Editor({edit,setEdit,ex,openPicker,saveRoutine}){
+ const set=p=>setEdit({...edit,...p});
+ return <div className="fixed inset-0 z-40 bg-zinc-950 overflow-y-auto">
+  <div className="max-w-xl mx-auto p-4 space-y-4 pb-24">
+   <div className="flex justify-between items-center"><button onClick={()=>setEdit(null)} className="p-2 text-zinc-400"><I n="x" s={24}/></button>
+    <h2 className="font-bold">Routine</h2>
+    <Btn onClick={()=>saveRoutine({...edit,name:edit.name.trim()||"Untitled Routine"})} c="bg-blue-600 !min-h-[40px]">Save</Btn></div>
+   <input value={edit.name} onChange={e=>set({name:e.target.value})} placeholder="Routine name" className="w-full p-4 text-lg font-bold"/>
+   <textarea value={edit.notes} onChange={e=>set({notes:e.target.value})} placeholder="Notes" rows="2" className="w-full p-3"/>
+   {edit.ex.map((id,i)=><div key={id+i} className="flex items-center bg-zinc-900 rounded-xl p-3">
+    <div className="flex-1"><div className="font-semibold">{ex(id).name}</div><div className="text-xs text-zinc-500">{ex(id).muscle}</div></div>
+    <button onClick={()=>set({ex:edit.ex.filter((_,j)=>j!==i)})} className="p-3 text-red-400"><I n="trash"/></button></div>)}
+   <Btn onClick={()=>openPicker(id=>set({ex:[...edit.ex,id]}))} c="w-full bg-zinc-800 text-blue-400 flex justify-center items-center gap-2"><I n="plus" s={18}/>Add Exercise</Btn>
+  </div></div>;
+}
+
+/* ---------- Exercise picker ---------- */
+function Picker({all,onPick,onClose}){
+ const [q,setQ]=useState("");const [m,setM]=useState("All");
+ const list=all.filter(e=>(m==="All"||e.muscle===m)&&e.name.toLowerCase().includes(q.toLowerCase()));
+ return <div className="fixed inset-0 z-50 bg-zinc-950 overflow-y-auto"><div className="max-w-xl mx-auto p-4 space-y-3">
+  <div className="flex gap-2"><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search exercises" className="flex-1 p-3"/>
+   <button onClick={onClose} className="p-3 text-zinc-400"><I n="x" s={24}/></button></div>
+  <Chips v={m} set={setM}/>
+  {list.map(e=><button key={e.id} onClick={()=>onPick(e.id)} className="w-full text-left bg-zinc-900 active:bg-zinc-800 rounded-xl p-4">
+   <div className="font-semibold">{e.name}</div><div className="text-xs text-zinc-500">{e.muscle} · {e.equip}</div></button>)}
+ </div></div>;
+}
+const Chips=({v,set})=><div className="flex gap-2 overflow-x-auto pb-1">{["All",...MUSCLES].map(x=>
+ <button key={x} onClick={()=>set(x)} className={"px-4 py-2 rounded-full text-sm whitespace-nowrap "+(v===x?"bg-blue-600":"bg-zinc-800 text-zinc-300")}>{x}</button>)}</div>;
+
+/* ---------- Active workout ---------- */
+function RestBar({rest,setRest,now,float}){
+ const left=Math.ceil((rest.end-now)/1000);
+ const adj=d=>setRest({...rest,end:rest.end+d*1000,total:rest.total+d*1000,done:false});
+ return <div className={(float?"fixed bottom-20 inset-x-3 max-w-xl mx-auto z-30 shadow-xl ":"sticky top-2 z-30 ")+"rounded-2xl p-3 "+(rest.done?"bg-green-600":"bg-blue-700")}>
+  {rest.done?<div className="flex items-center justify-between"><b className="text-lg">Rest over. Next set!</b><button onClick={()=>setRest(null)} className="p-2"><I n="x"/></button></div>:
+  <div><div className="flex items-center gap-2"><div className="text-3xl font-bold tabular-nums flex-1">{fmt(left)}</div>
+   <Btn onClick={()=>adj(-15)} c="bg-black/25 !px-3">-15</Btn><Btn onClick={()=>adj(15)} c="bg-black/25 !px-3">+15</Btn><Btn onClick={()=>setRest(null)} c="bg-black/25 !px-3">Skip</Btn></div>
+   <div className="h-1.5 bg-black/30 rounded mt-2"><div className="h-full bg-white rounded" style={{width:Math.min(100,Math.max(0,100-(rest.end-now)/rest.total*100))+"%"}}/></div></div>}
+ </div>;
+}
+
+function Workout({aw,upd,ex,prev,newSet,cfg,rest,setRest,now,finish,setAw,openPicker,toggleUnit,start}){
+ if(!aw)return <div className="text-center py-20 space-y-4"><p className="text-zinc-400">No active workout.</p><Btn onClick={()=>start(null)} c="bg-blue-600">Start Empty Workout</Btn></div>;
+ const vol=aw.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).reduce((b,s)=>b+(+s.w||0)*(+s.r||0),0),0);
+ const done=aw.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+ const toggle=(ei,si)=>{
+  const s=aw.ex[ei].sets[si],p=prev(aw.ex[ei].id,si);
+  upd(a=>{const t=a.ex[ei].sets[si];t.done=!s.done;if(t.done&&p){if(t.w==="")t.w=conv(String(p.w),p.unit,a.unit);if(t.r==="")t.r=String(p.r)}});
+  if(!s.done&&cfg.rest>0)setRest({end:Date.now()+cfg.rest*1000,total:cfg.rest*1000,done:false});
+ };
+ return <div className="space-y-4">
+  <div className="flex items-center gap-2">
+   <input value={aw.name} onChange={e=>upd(a=>{a.name=e.target.value})} className="flex-1 p-3 font-bold text-lg min-w-0"/>
+   <Btn onClick={finish} c="bg-green-600">Finish</Btn></div>
+  <div className="flex justify-between text-sm bg-zinc-900 rounded-xl p-3">
+   <div><div className="text-zinc-500 text-xs">Duration</div><b className="tabular-nums">{fmt((now-aw.start)/1000)}</b></div>
+   <div><div className="text-zinc-500 text-xs">Volume</div><b>{Math.round(vol)} {aw.unit}</b></div>
+   <div><div className="text-zinc-500 text-xs">Sets</div><b>{done}</b></div>
+   <div className="flex bg-zinc-800 rounded-lg overflow-hidden text-xs self-center">{["lbs","kg"].map(u=>
+    <button key={u} onClick={()=>toggleUnit(u)} className={"px-3 py-2 "+(aw.unit===u?"bg-blue-600":"")}>{u}</button>)}</div>
+  </div>
+  {rest&&<RestBar {...{rest,setRest,now}}/>}
+  {aw.ex.map((e,ei)=><div key={ei} className="bg-zinc-900 rounded-2xl p-3 space-y-2">
+   <div className="flex items-center"><div className="flex-1"><div className="font-bold text-blue-400">{ex(e.id).name}</div><div className="text-xs text-zinc-500">{ex(e.id).muscle}</div></div>
+    <button onClick={()=>upd(a=>{a.ex.splice(ei,1)})} className="p-3 text-zinc-500"><I n="trash" s={18}/></button></div>
+   <div className="grid grid-cols-[2rem_1fr_4.2rem_4rem_3rem_1.5rem] gap-2 text-[11px] text-zinc-500 text-center items-center">
+    <span>SET</span><span>PREVIOUS</span><span>{aw.unit.toUpperCase()}</span><span>REPS</span><span>✓</span><span/></div>
+   {e.sets.map((s,si)=>{const p=prev(e.id,si);return <div key={si} className={"grid grid-cols-[2rem_1fr_4.2rem_4rem_3rem_1.5rem] gap-2 items-center rounded-lg "+(s.done?"bg-green-900/30":"")}>
+    <span className="text-center font-bold text-zinc-300">{si+1}</span>
+    <button onClick={()=>p&&upd(a=>{a.ex[ei].sets[si].w=conv(String(p.w),p.unit,a.unit);a.ex[ei].sets[si].r=String(p.r)})} className="text-xs text-zinc-400 text-center truncate">{p?`${p.w}${p.unit} × ${p.r}`:"–"}</button>
+    <input type="number" inputMode="decimal" value={s.w} onChange={ev=>upd(a=>{a.ex[ei].sets[si].w=ev.target.value})} className="h-12 text-center text-lg font-semibold w-full"/>
+    <input type="number" inputMode="numeric" value={s.r} onChange={ev=>upd(a=>{a.ex[ei].sets[si].r=ev.target.value})} className="h-12 text-center text-lg font-semibold w-full"/>
+    <button onClick={()=>toggle(ei,si)} className={"h-12 rounded-lg flex items-center justify-center active:scale-95 "+(s.done?"bg-green-600":"bg-zinc-700")}><I n="check" s={22}/></button>
+    <button onClick={()=>upd(a=>{a.ex[ei].sets.splice(si,1)})} className="text-zinc-600"><I n="x" s={14}/></button>
+   </div>})}
+   <Btn onClick={()=>upd(a=>{a.ex[ei].sets.push(newSet())})} c="w-full bg-zinc-800 text-sm">+ Add Set</Btn>
+  </div>)}
+  <Btn onClick={()=>openPicker(id=>upd(a=>{a.ex.push({id,sets:[newSet(),newSet(),newSet()]})}))} c="w-full bg-blue-600/20 text-blue-400">+ Add Exercise</Btn>
+  <Btn onClick={()=>{if(confirm("Cancel and discard this workout?")){setAw(null);setRest(null)}}} c="w-full text-red-400">Cancel Workout</Btn>
+ </div>;
+}
+
+/* ---------- History ---------- */
+function History({logs,setLogs}){
+ const [open,setOpen]=useState(null);
+ if(!logs.length)return <p className="text-zinc-500 text-center py-20">No workouts logged yet.</p>;
+ return <div className="space-y-3">{logs.map(l=>{
+  const vol=l.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+s.w*s.r,0),0),sets=l.ex.reduce((a,e)=>a+e.sets.length,0);
+  return <div key={l.id} className="bg-zinc-900 rounded-2xl p-4">
+   <button onClick={()=>setOpen(open===l.id?null:l.id)} className="w-full text-left">
+    <div className="font-bold">{l.name}</div>
+    <div className="text-xs text-zinc-500">{new Date(l.date).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})} · {fmt(l.dur)}</div>
+    <div className="text-sm text-zinc-300 mt-1">{sets} sets · {Math.round(vol).toLocaleString()} {l.unit}</div></button>
+   {open===l.id&&<div className="mt-3 space-y-3 border-t border-zinc-800 pt-3">
+    {l.ex.map((e,i)=><div key={i}><div className="text-blue-400 font-semibold text-sm">{e.name}</div>
+     {e.sets.map((s,j)=><div key={j} className="text-sm text-zinc-300">{j+1}. {s.w} {e.unit||l.unit} × {s.r}</div>)}</div>)}
+    <button onClick={()=>confirm("Delete this workout?")&&setLogs(logs.filter(x=>x.id!==l.id))} className="text-red-400 text-sm flex items-center gap-1 py-2"><I n="trash" s={16}/>Delete</button></div>}
+  </div>})}</div>;
+}
+
+/* ---------- Library ---------- */
+function Library({all,custom,setCustom}){
+ const [q,setQ]=useState(""),[m,setM]=useState("All"),[add,setAdd]=useState(false),[f,setF]=useState({name:"",muscle:"Chest",equip:"Cable"});
+ const list=all.filter(e=>(m==="All"||e.muscle===m)&&e.name.toLowerCase().includes(q.toLowerCase()));
+ const save=()=>{if(!f.name.trim())return;setCustom([...custom,{id:"c-"+uid(),name:f.name.trim(),muscle:f.muscle,equip:f.equip,custom:true}]);setF({...f,name:""});setAdd(false)};
+ return <div className="space-y-3">
+  <div className="flex gap-2"><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search" className="flex-1 p-3"/>
+   <Btn onClick={()=>setAdd(!add)} c="bg-blue-600 flex items-center gap-1 !px-3"><I n="plus" s={18}/>Custom</Btn></div>
+  {add&&<div className="bg-zinc-900 rounded-2xl p-3 space-y-2">
+   <input value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Exercise name" className="w-full p-3"/>
+   <div className="flex gap-2">
+    <select value={f.muscle} onChange={e=>setF({...f,muscle:e.target.value})} className="flex-1 p-3">{MUSCLES.map(x=><option key={x}>{x}</option>)}</select>
+    <select value={f.equip} onChange={e=>setF({...f,equip:e.target.value})} className="flex-1 p-3">{["Cable","Dumbbell","Other"].map(x=><option key={x}>{x}</option>)}</select></div>
+   <Btn onClick={save} c="w-full bg-blue-600">Save Exercise</Btn></div>}
+  <Chips v={m} set={setM}/>
+  {list.map(e=><div key={e.id} className="bg-zinc-900 rounded-xl p-4 flex items-center">
+   <div className="flex-1"><div className="font-semibold">{e.name}</div><div className="text-xs text-zinc-500">{e.muscle} · {e.equip}{e.custom&&" · custom"}</div></div>
+   {e.custom&&<button onClick={()=>confirm("Delete exercise?")&&setCustom(custom.filter(x=>x.id!==e.id))} className="p-2 text-red-400"><I n="trash" s={18}/></button>}</div>)}
+ </div>;
+}
+
+/* ---------- Settings ---------- */
+function Settings({cfg,setCfg,toggleUnit,onClose}){
+ const Row=({t,children})=><div className="flex items-center justify-between py-3 border-b border-zinc-800"><span>{t}</span>{children}</div>;
+ const Tog=({k})=><button onClick={()=>setCfg({...cfg,[k]:!cfg[k]})} className={"w-14 h-8 rounded-full p-1 transition "+(cfg[k]?"bg-blue-600":"bg-zinc-700")}><div className={"w-6 h-6 bg-white rounded-full transition "+(cfg[k]?"translate-x-6":"")}/></button>;
+ return <div className="fixed inset-0 z-50 bg-black/70 flex items-end" onClick={onClose}>
+  <div className="w-full max-w-xl mx-auto bg-zinc-900 rounded-t-3xl p-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" onClick={e=>e.stopPropagation()}>
+   <div className="flex justify-between mb-2"><h2 className="font-bold text-lg">Settings</h2><button onClick={onClose}><I n="x"/></button></div>
+   <Row t="Weight unit"><div className="flex bg-zinc-800 rounded-lg overflow-hidden">{["lbs","kg"].map(u=><button key={u} onClick={()=>toggleUnit(u)} className={"px-5 py-2 "+(cfg.unit===u?"bg-blue-600":"")}>{u}</button>)}</div></Row>
+   <Row t="Rest timer"><select value={cfg.rest} onChange={e=>setCfg({...cfg,rest:+e.target.value})} className="p-2">
+    {[[0,"Off"],[30,"30s"],[45,"45s"],[60,"60s"],[90,"90s"],[120,"120s"],[180,"3 min"],[300,"5 min"]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></Row>
+   <Row t="Sound alert"><Tog k="sound"/></Row>
+   <Row t="Vibration alert"><Tog k="vibe"/></Row>
+   <Btn onClick={beep} c="w-full bg-zinc-800 mt-4">Test sound</Btn>
+  </div></div>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
