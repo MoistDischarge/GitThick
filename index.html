@@ -9,14 +9,23 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
 <style>
- html,body{background:#09090b;color:#f4f4f5;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
- input,textarea,select{background:#27272a;border-radius:.6rem;outline:none;color:#f4f4f5}
- input:focus,textarea:focus,select:focus{box-shadow:0 0 0 2px #3b82f6}
+ html,body{color:#f4f4f5;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+ body{background:radial-gradient(900px 420px at 50% -120px,#10244a 0,#09090b 70%) no-repeat #09090b;background-attachment:fixed}
+ .card{background:linear-gradient(180deg,#18181c,#121215);border:1px solid #27272d;border-radius:1.15rem;box-shadow:0 1px 0 #ffffff0a inset,0 10px 28px -14px #000}
+ .btn-p{background:linear-gradient(180deg,#3b82f6,#2563eb)!important;box-shadow:0 8px 20px -8px #2563ebcc,0 1px 0 #ffffff33 inset}
+ .glass{background:rgba(12,12,15,.78);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+ .fade{animation:fade .28s ease}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+ button{transition:transform .12s,background-color .15s,filter .15s}
+ input,textarea,select{background:#1b1b20;border:1px solid #2c2c33;border-radius:.75rem;outline:none;color:#f4f4f5;font-family:inherit}
+ input:focus,textarea:focus,select:focus{border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f633}
+ input::placeholder,textarea::placeholder{color:#63636e}
  input[type=number]::-webkit-inner-spin-button{display:none}
  .ov{position:fixed;top:0;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 4rem);z-index:40}
  .ov2{z-index:42}.ov3{z-index:45}.ov4{z-index:46}
@@ -395,14 +404,6 @@ const NEW=[];{let cm,ce;const seen={};
   const o=OLD.find(x=>LEG[x.name]===l),id=o?o.id:"x-"+l.toLowerCase().replace(/\W+/g,"-");
   if(!seen[id]){seen[id]=1;NEW.push({id,name:l,muscle:cm,equip:ce})}});}
 const LIB=[...NEW,...OLD.filter(o=>!NEW.some(n=>n.id===o.id)).map(o=>({...o,muscle:fixM(o.muscle)}))];
-const find=n=>OLD.find(e=>e.name===n).id;
-const TEMPLATES=[
-{name:"Push Day (DB + Cable)",notes:"Chest, shoulders, triceps",ex:["DB Bench Press","DB Incline Press","Cable Chest Fly","DB Shoulder Press","Cable Lateral Raise","Tricep Pushdown"].map(find)},
-{name:"Pull Day (DB + Cable)",notes:"Back and biceps",ex:["Lat Pulldown","Seated Cable Row","DB One-Arm Row","Cable Face Pull","DB Hammer Curl","Cable Curl"].map(find)},
-{name:"Leg Day (DB + Cable)",notes:"Quads, hamstrings, glutes",ex:["DB Goblet Squat","DB Romanian Deadlift","DB Bulgarian Split Squat","Cable Pull-Through","Cable Glute Kickback","DB Calf Raise"].map(find)},
-{name:"Full Body Dumbbell",notes:"Minimal equipment",ex:["DB Goblet Squat","DB Bench Press","DB One-Arm Row","DB Shoulder Press","DB Bicep Curl","DB Skull Crusher"].map(find)},
-{name:"Upper Body Cable",notes:"Cable stack only",ex:["Cable Chest Press","Lat Pulldown","Cable Lateral Raise","Cable Curl","Rope Pushdown","Cable Crunch"].map(find)},
-];
 
 /* ---------- Helpers ---------- */
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
@@ -425,7 +426,7 @@ async function notify(t,b){try{
  const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
  if(reg)reg.showNotification(t,o);else new Notification(t,o);
 }catch{}}
-const Btn=({c="",...p})=><button {...p} className={"active:scale-95 transition rounded-xl font-semibold min-h-[48px] px-4 "+c}/>;
+const Btn=({c="",...p})=><button {...p} className={"active:scale-[.97] rounded-xl font-semibold tracking-tight min-h-[48px] px-4 "+(/bg-blue-600(?!\/)/.test(c)?"btn-p ":"")+c}/>;
 
 /* ---------- App ---------- */
 function App(){
@@ -478,21 +479,21 @@ function App(){
  const tabs=[["home","home","Routines"],["workout","play","Workout"],["history","clock","History"],["library","dumb","Library"]];
 
  return <div className="max-w-xl mx-auto min-h-screen">
-  <header className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-2">
+  <header className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+.75rem)] pb-3">
    <h1 className="flex items-center gap-2 text-xl font-extrabold tracking-tight"><Booty/><span>Git<span className="text-blue-500">Thick</span></span></h1>
-   <button onClick={()=>setShowCfg(true)} className="p-3 text-zinc-400"><I n="gear"/></button>
+   <button onClick={()=>setShowCfg(true)} className="w-11 h-11 flex items-center justify-center card !rounded-full text-zinc-300"><I n="gear"/></button>
   </header>
-  <main className="px-4 pb">
-   {tab==="home"&&<Home {...{routines,setRoutines,start,setEdit,ex,aw,setTab}}/>}
+  <main key={tab} className="px-4 pb fade">
+   {tab==="home"&&<Home {...{routines,setRoutines,start,setEdit,ex,aw,setTab,logs,cfg}}/>}
    {tab==="workout"&&<Workout {...{aw,upd,ex,prev,newSet,cfg,rest,setRest,now,finish,setAw,openPicker,toggleUnit,start,setExView}}/>}
    {tab==="history"&&<History {...{logs,setLogs,setExView,cfg}}/>}
    {tab==="library"&&<Library {...{all,custom,setCustom,setExView}}/>}
   </main>
   {rest&&tab!=="workout"&&<RestBar {...{rest,setRest,now}} float/>}
-  <nav className="fixed bottom-0 inset-x-0 z-50 bg-zinc-900 border-t border-zinc-800 pb-[env(safe-area-inset-bottom)]">
+  <nav className="fixed bottom-0 inset-x-0 z-50 glass border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
    <div className="max-w-xl mx-auto grid grid-cols-4">
-    {tabs.map(([k,i,l])=><button key={k} onClick={()=>{setTab(k);setExView(null);setEdit(null);setPicker(null);setShowCfg(false)}} className={"relative h-16 flex flex-col items-center justify-center gap-1 text-xs "+(tab===k?"text-blue-500":"text-zinc-500")}>
-     <I n={i} s={24}/>{l}{k==="workout"&&aw&&<span className="absolute top-2 right-[28%] w-2 h-2 rounded-full bg-green-500"/>}</button>)}
+    {tabs.map(([k,i,l])=><button key={k} onClick={()=>{setTab(k);setExView(null);setEdit(null);setPicker(null);setShowCfg(false)}} className={"relative h-16 flex flex-col items-center justify-center gap-0.5 text-[11px] "+(tab===k?"text-blue-500":"text-zinc-500")}>
+     <span className={"px-5 py-1 rounded-full transition "+(tab===k?"bg-blue-500/15":"")}><I n={i} s={24}/></span><span className="font-medium">{l}</span>{k==="workout"&&aw&&<span className="absolute top-2 right-[28%] w-2 h-2 rounded-full bg-green-500"/>}</button>)}
    </div>
   </nav>
   {exView&&<ExerciseDetail id={exView} info={ex(exView)} name={ex(exView).name} logs={logs} cfg={cfg} onClose={()=>setExView(null)}/>}
@@ -503,27 +504,40 @@ function App(){
 }
 
 /* ---------- Home / Routines ---------- */
-function Home({routines,setRoutines,start,setEdit,ex,aw,setTab}){
- const names=r=>r.ex.slice(0,4).map(id=>ex(id).name).join(", ")+(r.ex.length>4?"…":"");
- return <div className="space-y-5">
-  {aw&&<Btn onClick={()=>setTab("workout")} c="w-full bg-green-600">Resume active workout</Btn>}
-  <Btn onClick={()=>start(null)} c="w-full bg-blue-600 text-lg">Start Empty Workout</Btn>
-  <div className="flex items-center justify-between"><h2 className="font-bold text-lg">My Routines</h2>
-   <Btn onClick={()=>setEdit({id:uid(),name:"",notes:"",ex:[]})} c="bg-zinc-800 text-blue-400 flex items-center gap-1 !min-h-[40px]"><I n="plus" s={16}/>New</Btn></div>
-  {!routines.length&&<p className="text-zinc-500 text-sm">No routines yet. Create one or clone a template below.</p>}
-  {routines.map(r=><div key={r.id} className="bg-zinc-900 rounded-2xl p-4 space-y-3">
-   <div><div className="font-bold">{r.name||"Untitled"}</div>{r.notes&&<div className="text-xs text-zinc-400">{r.notes}</div>}
-    <div className="text-xs text-zinc-500 mt-1">{names(r)||"No exercises"}</div></div>
+function Home({routines,setRoutines,start,setEdit,ex,aw,setTab,logs,cfg}){
+ const h=new Date().getHours(),hi=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
+ const wk=logs.filter(l=>l.date>Date.now()-7*864e5);
+ const vol=wk.reduce((a,l)=>a+l.ex.reduce((b,e)=>b+e.sets.reduce((c,s)=>c+(+conv(String(s.w),e.unit||l.unit,cfg.unit))*s.r,0),0),0);
+ const kf=v=>v>=1000?(v/1000).toFixed(1)+"k":String(Math.round(v));
+ const St=({v,l})=><div className="flex-1 text-center"><div className="text-2xl font-extrabold tabular-nums">{v}</div><div className="text-[10px] uppercase tracking-widest text-zinc-500 mt-0.5">{l}</div></div>;
+ const muscles=r=>[...new Set(r.ex.map(id=>ex(id).muscle).filter(Boolean))].slice(0,4);
+ const newR=()=>setEdit({id:uid(),name:"",notes:"",ex:[]});
+ return <div className="space-y-6">
+  <div className="card p-5 space-y-4 relative overflow-hidden">
+   <div className="absolute -top-16 -right-10 w-56 h-56 rounded-full bg-blue-600/25 blur-3xl pointer-events-none"/>
+   <div className="relative"><div className="text-sm text-zinc-400">{hi}</div><div className="text-2xl font-extrabold tracking-tight">Ready to train?</div></div>
+   <div className="relative flex divide-x divide-white/5 rounded-xl bg-black/25 py-3"><St v={wk.length} l="This week"/><St v={kf(vol)} l={"Vol · "+cfg.unit}/><St v={logs.length} l="Total"/></div>
+   <div className="relative space-y-2">
+    {aw&&<Btn onClick={()=>setTab("workout")} c="w-full bg-emerald-600 flex items-center justify-center gap-2"><I n="play" s={18}/>Resume workout</Btn>}
+    <Btn onClick={()=>start(null)} c="w-full bg-blue-600 text-[17px] flex items-center justify-center gap-2"><I n="plus" s={20}/>Start Empty Workout</Btn></div>
+  </div>
+  <div className="flex items-center justify-between"><h2 className="font-bold text-lg tracking-tight">My Routines</h2>
+   {routines.length>0&&<Btn onClick={newR} c="bg-blue-500/10 text-blue-300 flex items-center gap-1 !min-h-[40px]"><I n="plus" s={16}/>New</Btn>}</div>
+  {!routines.length&&<div className="card !border-dashed p-8 text-center space-y-3">
+   <div className="mx-auto w-14 h-14 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center"><I n="dumb" s={28}/></div>
+   <div className="font-semibold text-lg">Build your first routine</div>
+   <p className="text-sm text-zinc-500">Choose from 250+ cable, dumbbell, barbell and machine exercises.</p>
+   <Btn onClick={newR} c="bg-blue-600 inline-flex items-center gap-2"><I n="plus" s={18}/>New Routine</Btn></div>}
+  {routines.map(r=><div key={r.id} className="card p-4 space-y-3">
+   <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="font-bold text-[17px] truncate">{r.name||"Untitled"}</div>{r.notes&&<div className="text-xs text-zinc-400 truncate">{r.notes}</div>}</div>
+    <span className="text-xs text-zinc-500 whitespace-nowrap pt-1">{r.ex.length} exercise{r.ex.length===1?"":"s"}</span></div>
+   {r.ex.length>0&&<div className="flex flex-wrap gap-1.5">{muscles(r).map(m=><span key={m} className="text-[11px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300">{m}</span>)}</div>}
+   {r.ex.length>0&&<div className="text-xs text-zinc-500 truncate">{r.ex.slice(0,3).map(id=>ex(id).name.replace(/\(.*?\)/g,"").trim()).join(" · ")}</div>}
    <div className="flex gap-2">
     <Btn onClick={()=>start(r)} c="flex-1 bg-blue-600">Start</Btn>
-    <Btn onClick={()=>setEdit(r)} c="bg-zinc-800"><I n="edit"/></Btn>
-    <Btn onClick={()=>confirm("Delete routine?")&&setRoutines(routines.filter(x=>x.id!==r.id))} c="bg-zinc-800 text-red-400"><I n="trash"/></Btn>
+    <Btn onClick={()=>setEdit(r)} c="bg-white/5 text-zinc-300"><I n="edit"/></Btn>
+    <Btn onClick={()=>confirm("Delete routine?")&&setRoutines(routines.filter(x=>x.id!==r.id))} c="bg-white/5 text-red-400"><I n="trash"/></Btn>
    </div></div>)}
-  <h2 className="font-bold text-lg pt-2">Preset Templates</h2>
-  {TEMPLATES.map(t=><div key={t.name} className="bg-zinc-900 rounded-2xl p-4 flex items-center gap-3">
-   <div className="flex-1"><div className="font-semibold">{t.name}</div><div className="text-xs text-zinc-500">{t.ex.map(id=>ex(id).name).join(", ")}</div></div>
-   <Btn onClick={()=>setRoutines([...routines,{...t,id:uid(),ex:[...t.ex]}])} c="bg-zinc-800 text-blue-400 flex items-center gap-1 !px-3"><I n="copy" s={16}/>Clone</Btn>
-  </div>)}
  </div>;
 }
 
@@ -537,7 +551,7 @@ function Editor({edit,setEdit,ex,openPicker,saveRoutine}){
     <Btn onClick={()=>saveRoutine({...edit,name:edit.name.trim()||"Untitled Routine"})} c="bg-blue-600 !min-h-[40px]">Save</Btn></div>
    <input value={edit.name} onChange={e=>set({name:e.target.value})} placeholder="Routine name" className="w-full p-4 text-lg font-bold"/>
    <textarea value={edit.notes} onChange={e=>set({notes:e.target.value})} placeholder="Notes" rows="2" className="w-full p-3"/>
-   {edit.ex.map((id,i)=><div key={id+i} className="flex items-center bg-zinc-900 rounded-xl p-3">
+   {edit.ex.map((id,i)=><div key={id+i} className="flex items-center card !rounded-xl p-3">
     <div className="flex-1"><div className="font-semibold">{ex(id).name}</div><div className="text-xs text-zinc-500">{ex(id).muscle}</div></div>
     <button onClick={()=>set({ex:edit.ex.filter((_,j)=>j!==i)})} className="p-3 text-red-400"><I n="trash"/></button></div>)}
    <Btn onClick={()=>openPicker(id=>set({ex:[...edit.ex,id]}))} c="w-full bg-zinc-800 text-blue-400 flex justify-center items-center gap-2"><I n="plus" s={18}/>Add Exercise</Btn>
@@ -559,7 +573,7 @@ function Picker({all,onPick,onClose}){
    <button onClick={onClose} className="p-3 text-zinc-400"><I n="x" s={24}/></button></div>
   <Filters {...{ms,setMs,es,setEs}}/>
   <div className="text-xs text-zinc-500">{list.length} exercises{(ms.length||es.length)?" · ":""}{(ms.length||es.length)?<button onClick={()=>{setMs([]);setEs([])}} className="text-blue-400">clear filters</button>:null}</div>
-  {list.map(e=><button key={e.id} onClick={()=>onPick(e.id)} className="w-full text-left bg-zinc-900 active:bg-zinc-800 rounded-xl p-4">
+  {list.map(e=><button key={e.id} onClick={()=>onPick(e.id)} className="w-full text-left card !rounded-xl active:brightness-125 p-4">
    <div className="font-semibold">{e.name}</div><div className="text-xs text-zinc-500">{e.muscle} · {e.equip}</div></button>)}
  </div></div>;
 }
@@ -589,7 +603,7 @@ function Workout({aw,upd,ex,prev,newSet,cfg,rest,setRest,now,finish,setAw,openPi
   <div className="flex items-center gap-2">
    <input value={aw.name} onChange={e=>upd(a=>{a.name=e.target.value})} className="flex-1 p-3 font-bold text-lg min-w-0"/>
    <Btn onClick={finish} c="bg-green-600">Finish</Btn></div>
-  <div className="flex justify-between text-sm bg-zinc-900 rounded-xl p-3">
+  <div className="flex justify-between text-sm card !rounded-xl p-3">
    <div><div className="text-zinc-500 text-xs">Duration</div><b className="tabular-nums">{fmt((now-aw.start)/1000)}</b></div>
    <div><div className="text-zinc-500 text-xs">Volume</div><b>{Math.round(vol)} {aw.unit}</b></div>
    <div><div className="text-zinc-500 text-xs">Sets</div><b>{done}</b></div>
@@ -597,7 +611,7 @@ function Workout({aw,upd,ex,prev,newSet,cfg,rest,setRest,now,finish,setAw,openPi
     <button key={u} onClick={()=>toggleUnit(u)} className={"px-3 py-2 "+(aw.unit===u?"bg-blue-600":"")}>{u}</button>)}</div>
   </div>
   {rest&&<RestBar {...{rest,setRest,now}}/>}
-  {aw.ex.map((e,ei)=><div key={ei} className="bg-zinc-900 rounded-2xl p-3 space-y-2">
+  {aw.ex.map((e,ei)=><div key={ei} className="card p-3 space-y-2">
    <div className="flex items-center"><div className="flex-1"><button onClick={()=>setExView(e.id)} className="font-bold text-blue-400 text-left underline decoration-dotted underline-offset-4">{ex(e.id).name}</button><div className="text-xs text-zinc-500">{ex(e.id).muscle}</div></div>
     <button onClick={()=>upd(a=>{a.ex.splice(ei,1)})} className="p-3 text-zinc-500"><I n="trash" s={18}/></button></div>
    <div className="grid grid-cols-[2rem_1fr_4.2rem_4rem_3rem_1.5rem] gap-2 text-[11px] text-zinc-500 text-center items-center">
@@ -623,7 +637,7 @@ const dstr=(d,o)=>new Date(d).toLocaleDateString(undefined,o||{weekday:"short",m
 function History({logs,setLogs,setExView,cfg}){
  const [sub,setSub]=useState("workouts");
  return <div className="space-y-3">
-  <div className="grid grid-cols-3 bg-zinc-900 rounded-xl p-1 text-sm">{[["workouts","Workouts"],["exercises","Exercises"],["calendar","Calendar"]].map(([k,l])=>
+  <div className="grid grid-cols-3 card !rounded-xl p-1 text-sm">{[["workouts","Workouts"],["exercises","Exercises"],["calendar","Calendar"]].map(([k,l])=>
    <button key={k} onClick={()=>setSub(k)} className={"py-3 rounded-lg "+(sub===k?"bg-blue-600 font-semibold":"text-zinc-400")}>{l}</button>)}</div>
   {sub==="workouts"&&<WorkoutList {...{logs,setLogs,setExView}}/>}
   {sub==="exercises"&&<ExList {...{logs,setExView}}/>}
@@ -635,7 +649,7 @@ function WorkoutList({logs,setLogs,setExView}){
  if(!logs.length)return <p className="text-zinc-500 text-center py-20">No workouts logged yet.</p>;
  return <div className="space-y-3">{logs.map(l=>{
   const vol=l.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+s.w*s.r,0),0),sets=l.ex.reduce((a,e)=>a+e.sets.length,0);
-  return <div key={l.id} className="bg-zinc-900 rounded-2xl p-4">
+  return <div key={l.id} className="card p-4">
    <button onClick={()=>setOpen(open===l.id?null:l.id)} className="w-full text-left">
     <div className="font-bold">{l.name}</div>
     <div className="text-xs text-zinc-500">{dstr(l.date)} · {fmt(l.dur)}</div>
@@ -653,7 +667,7 @@ function ExList({logs,setExView}){
  if(!logs.length)return <p className="text-zinc-500 text-center py-20">Log a workout to see exercise history.</p>;
  return <div className="space-y-2">
   <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search logged exercises" className="w-full p-3"/>
-  {list.map(e=><button key={e.id} onClick={()=>setExView(e.id)} className="w-full text-left bg-zinc-900 active:bg-zinc-800 rounded-xl p-4 flex items-center">
+  {list.map(e=><button key={e.id} onClick={()=>setExView(e.id)} className="w-full text-left card !rounded-xl active:brightness-125 p-4 flex items-center">
    <div className="flex-1"><div className="font-semibold">{e.name}</div><div className="text-xs text-zinc-500">{e.n} session{e.n>1?"s":""} · last {dstr(e.last)}</div></div>
    <I n="chevR" c="text-zinc-500"/></button>)}</div>;
 }
@@ -674,7 +688,7 @@ function Chart({pts,unit}){
  const x=i=>pl+(pts.length===1?(W-pl-pr)/2:i*(W-pl-pr)/(pts.length-1));
  const y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
  const si=sel!=null&&pts[sel]?sel:pts.length-1,p=pts[si];
- return <div className="bg-zinc-900 rounded-2xl p-3">
+ return <div className="card p-3">
   <div className="flex justify-between items-baseline px-1 pb-1"><div><b className="text-2xl">{p.v}</b> <span className="text-zinc-400 text-sm">{unit}</span>{p.pr&&<span className="ml-2 text-xs bg-yellow-400/20 text-yellow-300 px-2 py-0.5 rounded-full">PR</span>}</div>
    <span className="text-xs text-zinc-400">{dstr(p.date,{month:"short",day:"numeric",year:"numeric"})}</span></div>
   <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
@@ -703,7 +717,7 @@ function ExerciseDetail({id,info,name,logs,cfg,onClose}){
   <Chart key={met} pts={pts} unit={cfg.unit}/>
   <p className="text-[11px] text-zinc-500">Est. 1RM uses the Epley formula: weight × (1 + reps ÷ 30). Best set volume is weight × reps.</p>
   <h3 className="font-bold pt-1">Sessions</h3>
-  {[...data].reverse().map((d,i)=><div key={i} className="bg-zinc-900 rounded-xl p-3">
+  {[...data].reverse().map((d,i)=><div key={i} className="card !rounded-xl p-3">
    <div className="text-sm font-semibold mb-1">{dstr(d.date,{weekday:"short",month:"short",day:"numeric",year:"numeric"})}</div>
    {d.sets.map((s,j)=><div key={j} className="text-sm text-zinc-300">{j+1}. {s.w} {cfg.unit} × {s.r}</div>)}</div>)}</>}
  </div></div>;
@@ -719,7 +733,7 @@ function Cal({logs}){
  const go=d=>{const n=new Date(ym.y,ym.m+d,1);setYm({y:n.getFullYear(),m:n.getMonth()});setSel(null)};
  const list=sel&&by[key(sel)]||[];
  return <div className="space-y-3">
-  <div className="bg-zinc-900 rounded-2xl p-4">
+  <div className="card p-4">
    <div className="flex items-center justify-between mb-3">
     <button onClick={()=>go(-1)} className="p-3"><I n="chevL" s={22}/></button>
     <div className="text-center"><div className="font-bold">{new Date(ym.y,ym.m,1).toLocaleDateString(undefined,{month:"long",year:"numeric"})}</div><div className="text-xs text-zinc-500">{cnt} workout day{cnt===1?"":"s"}</div></div>
@@ -730,7 +744,7 @@ function Cal({logs}){
     const has=!!by[key(d)],today=key(d)===dk(t);
     return <button key={i} onClick={()=>has&&setSel(sel===d?null:d)} className={"aspect-square rounded-full flex items-center justify-center text-sm "+(has?"bg-blue-600 font-bold ":"text-zinc-400 ")+(today?"ring-2 ring-white ":"")+(sel===d?"outline outline-2 outline-offset-2 outline-blue-400":"")}>{d}</button>})}</div>
   </div>
-  {list.map(l=><div key={l.id} className="bg-zinc-900 rounded-xl p-4"><div className="font-bold">{l.name}</div>
+  {list.map(l=><div key={l.id} className="card !rounded-xl p-4"><div className="font-bold">{l.name}</div>
    <div className="text-xs text-zinc-500">{dstr(l.date,{weekday:"long",month:"short",day:"numeric"})} · {fmt(l.dur)} · {l.ex.reduce((a,e)=>a+e.sets.length,0)} sets</div>
    <div className="text-sm text-zinc-300 mt-1">{l.ex.map(e=>e.name).join(", ")}</div></div>)}
   {!logs.length&&<p className="text-zinc-500 text-center text-sm">Finished workouts will light up here.</p>}
@@ -745,14 +759,14 @@ function Library({all,custom,setCustom,setExView}){
  return <div className="space-y-3">
   <div className="flex gap-2"><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search" className="flex-1 p-3"/>
    <Btn onClick={()=>setAdd(!add)} c="bg-blue-600 flex items-center gap-1 !px-3"><I n="plus" s={18}/>Custom</Btn></div>
-  {add&&<div className="bg-zinc-900 rounded-2xl p-3 space-y-2">
+  {add&&<div className="card p-3 space-y-2">
    <input value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Exercise name" className="w-full p-3"/>
    <div className="flex gap-2">
     <select value={f.muscle} onChange={e=>setF({...f,muscle:e.target.value})} className="flex-1 p-3">{MUSCLES.map(x=><option key={x}>{x}</option>)}</select>
     <select value={f.equip} onChange={e=>setF({...f,equip:e.target.value})} className="flex-1 p-3">{EQUIP.map(x=><option key={x}>{x}</option>)}</select></div>
    <Btn onClick={save} c="w-full bg-blue-600">Save Exercise</Btn></div>}
   <Filters {...{ms,setMs,es,setEs}}/>
-  {list.map(e=><div key={e.id} className="bg-zinc-900 rounded-xl p-4 flex items-center">
+  {list.map(e=><div key={e.id} className="card !rounded-xl p-4 flex items-center">
    <button onClick={()=>setExView(e.id)} className="flex-1 text-left"><div className="font-semibold">{e.name}</div><div className="text-xs text-zinc-500">{e.muscle} · {e.equip}{e.custom&&" · custom"}</div></button>
    {e.custom&&<button onClick={()=>confirm("Delete exercise?")&&setCustom(custom.filter(x=>x.id!==e.id))} className="p-2 text-red-400"><I n="trash" s={18}/></button>}</div>)}
  </div>;
@@ -826,7 +840,7 @@ function Demo({info,nm}){
  if(!info||!info.muscle)return null;
  const on=regionsOf(info);
  const q=encodeURIComponent(nm.replace(/\(.*?\)/g,"").trim()+" exercise proper form");
- return <div className="bg-zinc-900 rounded-2xl p-4 space-y-3">
+ return <div className="card p-4 space-y-3">
   <div className="flex justify-center gap-4">{["front","back"].map(v=><div key={v} className="w-32 text-center"><Body view={v} on={on}/><div className="text-[11px] text-zinc-500 capitalize">{v}</div></div>)}</div>
   <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-zinc-500">Works:</span>
    {on.map(k=><span key={k} className="px-2 py-1 rounded-full bg-red-500/20 text-red-300 text-xs">{LBL[k]}</span>)}
