@@ -43,9 +43,9 @@ const BOOTY="M12 7.5C10.5 4.5 4.5 4.5 3.2 10.2 2.3 14.5 5 19.5 9 19.5c1.3 0 2.2-
 const Booty=()=><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BOOTY}/></svg>;
 
 /* ---------- Data ---------- */
-const MUSCLES=["Chest","Back","Shoulders","Biceps","Triceps","Legs","Glutes","Core"];
+const MUSCLES=["Chest","Back","Shoulders","Biceps","Triceps","Quads","Glutes","Hamstrings","Calves","Core"];
 const L=(m,e,list)=>list.map(n=>({id:(e+"-"+n).toLowerCase().replace(/\W+/g,"-"),name:n,muscle:m,equip:e}));
-const LIB=[
+const OLD=[
 ...L("Chest","Cable",["Cable Chest Fly","Low-to-High Cable Fly","High-to-Low Cable Fly","Cable Crossover","Cable Chest Press"]),
 ...L("Chest","Dumbbell",["DB Bench Press","DB Incline Press","DB Decline Press","DB Chest Fly","DB Floor Press"]),
 ...L("Back","Cable",["Lat Pulldown","Seated Cable Row","Single-Arm Cable Row","Straight-Arm Pulldown","Cable Face Pull"]),
@@ -63,7 +63,283 @@ const LIB=[
 ...L("Core","Cable",["Cable Crunch","Cable Woodchop","Pallof Press"]),
 ...L("Core","Dumbbell",["DB Russian Twist","DB Side Bend"]),
 ];
-const find=n=>LIB.find(e=>e.name===n).id;
+const fixM=m=>m==="Legs"?"Quads":m;
+const RAW=`
+# Chest / Barbell
+Flat Barbell Bench Press
+Incline Barbell Bench Press (30° / 45°)
+Decline Barbell Bench Press
+Barbell Guillotine Press (Neck Press)
+Barbell Reverse-Grip Bench Press
+# Chest / Dumbbell
+Flat Dumbbell Bench Press
+Incline Dumbbell Bench Press (15° / 30° / 45°)
+Decline Dumbbell Bench Press
+Dumbbell Chest Fly (Flat / Incline / Decline)
+Dumbbell Pullover
+Dumbbell Floor Press
+Dumbbell Squeeze Press (Hex Press)
+# Chest / Cable
+Standing Cable Chest Fly (Middle Pulley)
+Low-to-High Cable Fly (Upper Chest)
+High-to-Low Cable Crossover (Lower Chest)
+Standing Cable Chest Press
+Incline Cable Chest Press (on bench)
+Single-Arm Cable Chest Fly / Press
+# Chest / Machine
+Seated Machine Chest Press (Pin-selected / Plate-loaded)
+Incline Machine Chest Press
+Pec Deck Fly Machine
+Converging Machine Chest Press
+Smith Machine Bench Press (Flat / Incline / Decline)
+# Chest / Bodyweight
+Standard Push-Up
+Incline Push-Up (Feet on floor, hands on bench)
+Decline Push-Up (Feet elevated)
+Parallel Bar Dips (Chest-lean forward)
+Ring Dips / Ring Push-Ups
+Deficit Push-Ups (Using handles or blocks)
+# Chest / Kettlebell
+Kettlebell Floor Press (Single / Double)
+Kettlebell Incline Press
+# Back / Barbell
+Barbell Bent-Over Row (Overhand / Underhand Yates Row)
+Conventional Barbell Deadlift
+Sumo Barbell Deadlift
+Barbell Pendlay Row (Strict off floor)
+Barbell Good Mornings
+Barbell Shrugs (Front / Behind-the-Back)
+# Back / Dumbbell
+Single-Arm Dumbbell Row
+Two-Arm Bent-Over Dumbbell Row
+Chest-Supported Dumbbell Row (Incline bench)
+Dumbbell Renegade Row
+Dumbbell Shrugs (Standing / Seated)
+Dumbbell Kroc Row (Heavy high-rep row)
+Dumbbell Seal Row (Flat elevated bench)
+# Back / Cable
+Seated Cable Row (Close-Grip V-Handle / Wide Lat Bar)
+Cable Lat Pulldown (Wide Grip / Neutral Grip / Underhand)
+Single-Arm Cable Lat Pulldown / Row
+Straight-Arm Cable Pulldown (High Pulley)
+Cable Face Pull (Rope attachment)
+High-to-Low Cable Row
+Cable Y-Raise for Upper Back
+# Back / Machine
+T-Bar Row Machine (Chest-supported or platform)
+Plate-Loaded High Row Machine (Iso-Lateral)
+Seated Machine Row (Neutral / Wide Grip)
+Assisted Pull-Up Machine
+Smith Machine Bent-Over Row
+Smith Machine Shrugs
+Reverse Hyperextension Machine
+Back Extension / Roman Chair (45° or 90°)
+# Back / Bodyweight
+Pull-Up (Overhand / Neutral Grip)
+Chin-Up (Underhand Grip)
+Inverted Row (Australian Pull-Up)
+Scapular Pull-Ups
+Muscle-Up (Bar or Rings)
+# Back / Kettlebell
+Kettlebell Swings (Single / Double arm)
+Single-Arm Kettlebell Row
+Kettlebell Gorilla Row
+# Shoulders / Barbell
+Standing Barbell Overhead Press (Strict Military Press)
+Seated Barbell Overhead Press
+Barbell Push Press
+Barbell Upright Row
+Behind-the-Neck Barbell Press
+Landmine Single-Arm Press / Shoulder Press
+# Shoulders / Dumbbell
+Seated Dumbbell Shoulder Press
+Standing Dumbbell Overhead Press
+Arnold Press
+Standing Dumbbell Lateral Raise
+Seated Dumbbell Lateral Raise
+Incline Dumbbell Side Lateral Raise (Lying sideways on bench)
+Bent-Over Dumbbell Reverse Fly (Rear Delts)
+Dumbbell Front Raise
+Dumbbell Scaption (Angled at 45°)
+# Shoulders / Cable
+Single-Arm Cable Lateral Raise (Low Pulley)
+Dual Cable Lateral Raise (Crossed cables)
+Cable Rear Delt Fly (Middle Pulley crossed cables)
+Cable Front Raise (Rope / Straight Bar)
+Standing Cable Overhead Press
+Cable Upright Row
+# Shoulders / Machine
+Seated Machine Shoulder Press
+Machine Lateral Raise
+Reverse Pec Deck Fly (Rear Deltoids)
+Smith Machine Overhead Shoulder Press
+# Shoulders / Bodyweight
+Pike Push-Up (Feet flat or elevated)
+Handstand Push-Up (Wall-supported or free)
+Wall Walks
+# Shoulders / Kettlebell
+Kettlebell Bottoms-Up Shoulder Press
+Single-Arm Kettlebell Overhead Press
+Kettlebell Halo (Around the head)
+# Biceps / Barbell
+Standing Barbell Biceps Curl (Straight Bar / EZ-Bar)
+Barbell Preacher Curl
+Barbell Spider Curl
+Barbell Reverse Curl (Forearm extensors)
+# Biceps / Dumbbell
+Standing Dumbbell Biceps Curl
+Standing Dumbbell Hammer Curl
+Incline Dumbbell Biceps Curl
+Dumbbell Preacher Curl
+Dumbbell Concentration Curl
+Dumbbell Zottman Curl
+Dumbbell Spider Curl
+Dumbbell Wrist Curl / Reverse Wrist Curl
+# Biceps / Cable
+Standing Cable Biceps Curl (Straight / EZ-Bar)
+Cable Rope Hammer Curl
+High Cable Overhead Curl (Hercules Curl)
+Single-Arm Cable Bayesian Curl (Facing away)
+Cable Preacher Curl
+# Biceps / Machine
+Machine Biceps Curl (Pin-selected / Plate-loaded)
+# Biceps / Bodyweight
+Chin-Up (Isolating biceps emphasis)
+TRX / Suspension Trainer Biceps Curl
+# Biceps / Kettlebell
+Kettlebell Biceps Curl (Holding horns or bell)
+# Triceps / Barbell
+Close-Grip Barbell Bench Press
+Barbell Skullcrushers (Lying Triceps Extension)
+Incline Barbell Skullcrushers
+Barbell JM Press
+# Triceps / Dumbbell
+Overhead Dumbbell Triceps Extension (Single / Double hand)
+Dumbbell Skullcrushers
+Dumbbell Kickbacks
+Tate Press (Lying dumbbell internal rotation)
+# Triceps / Cable
+Cable Triceps Rope Pushdown
+Cable Straight Bar / V-Bar Pushdown
+Overhead Cable Triceps Extension (Low / High Pulley)
+Single-Arm Cable Triceps Extension
+Cable Cross-Body Triceps Extension
+# Triceps / Machine
+Seated Machine Triceps Dip
+Seated Machine Triceps Extension
+Smith Machine Close-Grip Bench Press
+# Triceps / Bodyweight
+Parallel Bar Dips (Triceps-upright stance)
+Bench Dips / Chair Dips
+Diamond Push-Up
+Bodyweight Triceps Extension (Suspension trainer or bar)
+# Quads / Barbell
+Barbell High-Bar Back Squat
+Barbell Low-Bar Back Squat
+Barbell Front Squat
+Barbell Zercher Squat
+Barbell Box Squat
+Barbell Walking Lunges
+# Glutes / Barbell
+Barbell Hip Thrust
+Barbell Glute Bridge
+# Quads / Dumbbell
+Dumbbell Goblet Squat
+Dumbbell Bulgarian Split Squat
+Dumbbell Walking Lunges / Reverse Lunges
+Dumbbell Step-Ups
+Dumbbell Sumo Squat
+# Glutes / Dumbbell
+Dumbbell Hip Thrust
+# Quads / Cable
+Cable Squat (Low Pulley)
+# Glutes / Cable
+Standing Cable Glute Kickback (Ankle strap)
+Cable Hip Abduction / Adduction (Ankle strap)
+Cable Pull-Through (Glutes / Hamstrings)
+# Quads / Machine
+Leg Press Machine (45° or Horizontal)
+Hack Squat Machine
+Leg Extension Machine (Quadriceps)
+Smith Machine Squat / Bulgarian Split Squat
+# Glutes / Machine
+Standing / Seated Abductor & Adductor Machine
+Glute Drive Machine (Plate-loaded hip thrust)
+# Quads / Bodyweight
+Bodyweight Air Squat
+Pistol Squat (Single-leg full squat)
+Sissy Squat
+Bulgarian Split Squat (Unweighted)
+Jump Squat / Plyometric Lunges
+# Quads / Kettlebell
+Kettlebell Goblet Squat
+Kettlebell Rack Squat (Single / Double)
+Kettlebell Step-Up
+# Hamstrings / Barbell
+Barbell Romanian Deadlift (RDL)
+Barbell Stiff-Legged Deadlift
+# Hamstrings / Dumbbell
+Dumbbell Romanian Deadlift
+Single-Leg Dumbbell RDL
+# Hamstrings / Machine
+Lying Leg Curl Machine (Hamstrings)
+Seated Leg Curl Machine (Hamstrings)
+Standing Single-Leg Curl Machine
+# Hamstrings / Bodyweight
+Nordic Hamstring Curl
+Glute-Ham Raise (GHR Bench)
+# Calves / Dumbbell
+Dumbbell Standing Calf Raise (on elevated ledge)
+# Calves / Machine
+Seated Calf Raise Machine (Soleus muscle)
+Standing Calf Raise Machine
+Smith Machine Calf Raise
+# Calves / Bodyweight
+Single-Leg Bodyweight Calf Raise
+# Calves / Other
+Resistance Band Seated Calf Flexion
+# Core / Barbell
+Barbell Rollout (Ab wheel mechanics with barbell)
+Landmine Rotations / Twists
+# Core / Dumbbell
+Dumbbell Side Bend
+Dumbbell Russian Twist
+Dumbbell Suitcase Carry (Farmer's Walk)
+# Core / Cable
+Kneeling Cable Crunch (Rope attachment)
+Cable Pallof Press (Anti-rotation hold)
+High-to-Low Cable Woodchop
+Low-to-High Cable Woodchop
+# Core / Machine
+Seated Abdominal Crunch Machine
+# Core / Bodyweight
+Captain’s Chair Leg / Knee Raise
+Hanging Leg Raise (on Pull-Up Bar)
+Ab Wheel Rollout
+Standard Plank / Side Plank
+Bicycle Crunch / Mountain Climbers
+`;
+// Old short-name exercises map onto the new full names so existing history and templates keep working (ids preserved).
+const LEG={"Cable Chest Fly":"Standing Cable Chest Fly (Middle Pulley)","Low-to-High Cable Fly":"Low-to-High Cable Fly (Upper Chest)","High-to-Low Cable Fly":"High-to-Low Cable Crossover (Lower Chest)","Cable Chest Press":"Standing Cable Chest Press",
+"DB Bench Press":"Flat Dumbbell Bench Press","DB Incline Press":"Incline Dumbbell Bench Press (15° / 30° / 45°)","DB Decline Press":"Decline Dumbbell Bench Press","DB Chest Fly":"Dumbbell Chest Fly (Flat / Incline / Decline)","DB Floor Press":"Dumbbell Floor Press",
+"Lat Pulldown":"Cable Lat Pulldown (Wide Grip / Neutral Grip / Underhand)","Seated Cable Row":"Seated Cable Row (Close-Grip V-Handle / Wide Lat Bar)","Single-Arm Cable Row":"Single-Arm Cable Lat Pulldown / Row","Straight-Arm Pulldown":"Straight-Arm Cable Pulldown (High Pulley)","Cable Face Pull":"Cable Face Pull (Rope attachment)",
+"DB One-Arm Row":"Single-Arm Dumbbell Row","DB Chest-Supported Row":"Chest-Supported Dumbbell Row (Incline bench)","DB Pullover":"Dumbbell Pullover","DB Renegade Row":"Dumbbell Renegade Row",
+"Cable Lateral Raise":"Single-Arm Cable Lateral Raise (Low Pulley)","Cable Front Raise":"Cable Front Raise (Rope / Straight Bar)","Cable Rear Delt Fly":"Cable Rear Delt Fly (Middle Pulley crossed cables)","Cable Upright Row":"Cable Upright Row",
+"DB Shoulder Press":"Seated Dumbbell Shoulder Press","DB Lateral Raise":"Standing Dumbbell Lateral Raise","DB Arnold Press":"Arnold Press","DB Rear Delt Fly":"Bent-Over Dumbbell Reverse Fly (Rear Delts)","DB Shrug":"Dumbbell Shrugs (Standing / Seated)",
+"Cable Curl":"Standing Cable Biceps Curl (Straight / EZ-Bar)","Cable Hammer Curl (Rope)":"Cable Rope Hammer Curl","Cable Preacher Curl":"Cable Preacher Curl","Bayesian Cable Curl":"Single-Arm Cable Bayesian Curl (Facing away)",
+"DB Bicep Curl":"Standing Dumbbell Biceps Curl","DB Hammer Curl":"Standing Dumbbell Hammer Curl","DB Incline Curl":"Incline Dumbbell Biceps Curl","DB Concentration Curl":"Dumbbell Concentration Curl",
+"Tricep Pushdown":"Cable Straight Bar / V-Bar Pushdown","Rope Pushdown":"Cable Triceps Rope Pushdown","Overhead Cable Extension":"Overhead Cable Triceps Extension (Low / High Pulley)",
+"DB Skull Crusher":"Dumbbell Skullcrushers","DB Overhead Extension":"Overhead Dumbbell Triceps Extension (Single / Double hand)","DB Tricep Kickback":"Dumbbell Kickbacks",
+"DB Goblet Squat":"Dumbbell Goblet Squat","DB Romanian Deadlift":"Dumbbell Romanian Deadlift","DB Walking Lunge":"Dumbbell Walking Lunges / Reverse Lunges","DB Bulgarian Split Squat":"Dumbbell Bulgarian Split Squat","DB Step-Up":"Dumbbell Step-Ups","DB Calf Raise":"Dumbbell Standing Calf Raise (on elevated ledge)",
+"Cable Pull-Through":"Cable Pull-Through (Glutes / Hamstrings)","Cable Squat":"Cable Squat (Low Pulley)","Cable Glute Kickback":"Standing Cable Glute Kickback (Ankle strap)","Cable Hip Abduction":"Cable Hip Abduction / Adduction (Ankle strap)",
+"DB Hip Thrust":"Dumbbell Hip Thrust","DB Sumo Squat":"Dumbbell Sumo Squat","Cable Crunch":"Kneeling Cable Crunch (Rope attachment)","Cable Woodchop":"High-to-Low Cable Woodchop","Pallof Press":"Cable Pallof Press (Anti-rotation hold)","DB Russian Twist":"Dumbbell Russian Twist","DB Side Bend":"Dumbbell Side Bend"};
+const NEW=[];{let cm,ce;const seen={};
+ RAW.trim().split("\n").forEach(l=>{l=l.trim();if(!l)return;
+  if(l[0]==="#"){[cm,ce]=l.slice(1).split(" / ").map(x=>x.trim());return}
+  const o=OLD.find(x=>LEG[x.name]===l),id=o?o.id:"x-"+l.toLowerCase().replace(/\W+/g,"-");
+  if(!seen[id]){seen[id]=1;NEW.push({id,name:l,muscle:cm,equip:ce})}});}
+const LIB=[...NEW,...OLD.filter(o=>!NEW.some(n=>n.id===o.id)).map(o=>({...o,muscle:fixM(o.muscle)}))];
+const find=n=>OLD.find(e=>e.name===n).id;
 const TEMPLATES=[
 {name:"Push Day (DB + Cable)",notes:"Chest, shoulders, triceps",ex:["DB Bench Press","DB Incline Press","Cable Chest Fly","DB Shoulder Press","Cable Lateral Raise","Tricep Pushdown"].map(find)},
 {name:"Pull Day (DB + Cable)",notes:"Back and biceps",ex:["Lat Pulldown","Seated Cable Row","DB One-Arm Row","Cable Face Pull","DB Hammer Curl","Cable Curl"].map(find)},
@@ -109,7 +385,7 @@ function App(){
  const [picker,setPicker]=useState(null);
  const [showCfg,setShowCfg]=useState(false);
  const [exView,setExView]=useState(null);
- const all=[...LIB,...custom];
+ const all=[...LIB,...custom.map(c=>({...c,muscle:fixM(c.muscle)}))];
  const ex=id=>all.find(e=>e.id===id)||{name:"Deleted exercise",muscle:"",equip:""};
 
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(t)},[]);
@@ -213,7 +489,7 @@ function Editor({edit,setEdit,ex,openPicker,saveRoutine}){
 }
 
 /* ---------- Exercise picker ---------- */
-const EQUIP=["Cable","Dumbbell","Other"];
+const EQUIP=["Barbell","Dumbbell","Cable","Machine","Bodyweight","Kettlebell","Other"];
 const Grp=({t,items,a,set})=><div><div className="text-xs text-zinc-500 mb-1">{t}</div><div className="flex flex-wrap gap-2">{items.map(x=>
  <label key={x} className={"flex items-center gap-2 px-3 py-2 rounded-lg text-sm "+(a.includes(x)?"bg-blue-600/20 text-blue-300":"bg-zinc-800 text-zinc-300")}>
   <input type="checkbox" checked={a.includes(x)} onChange={()=>set(a.includes(x)?a.filter(y=>y!==x):[...a,x])} className="w-4 h-4 accent-blue-500"/>{x}</label>)}</div></div>;
