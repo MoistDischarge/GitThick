@@ -2,6 +2,10 @@
 
 To go back, copy the files from `revisions/rev-N/` over the files in the repo root and push.
 
+## Rev 3
+- Automatic backup of all data to a JSON file in a GitHub repo (token-based; see SETUP.md), with Back up now and Restore
+- Service worker no longer caches GitHub/Firebase API responses
+
 ## Rev 2
 - Records: heaviest weight and most reps at that weight, per exercise, with live PR trophies during a workout
 - Workout highlights screen: total weight, PRs, summary, fun weight comparison, shareable image

@@ -40,3 +40,16 @@ service cloud.firestore {
 ## Privacy notes
 - Your full workout data (`users/...`) is readable only by you.
 - A short summary of each finished workout is posted to your feed so followers can see it. Any signed-in user who knows your username can follow you. Turn this off under Account > "Share workouts with followers".
+
+---
+
+# Automatic backup to a GitHub repo (no Firebase needed)
+
+GitThick can commit your data to a JSON file in a GitHub repo shortly after it changes.
+
+1. Create a **private** repo for the data (for example `gitthick-data`) and tick "Add a README". Use a separate repo from the website so each backup doesn't rebuild your site, and so your workouts aren't public.
+2. GitHub > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate. Set "Only select repositories" to that repo, and Repository permissions > **Contents: Read and write**. Copy the token.
+3. In the app: person icon > GitHub backup. Enter your username, the repo name, branch (usually `main`), and the token. Tap **Back up now** to test.
+4. On a new phone or browser: enter the same details and tap **Restore**.
+
+Notes: each backup is a commit (history grows), the token lives only in that browser's storage, and the file has the same format as Export, so either can restore the other.

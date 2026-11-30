@@ -16,6 +16,7 @@
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="firebase-config.js"></script>
 <script src="cloud.js"></script>
+<script src="gitbackup.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
 <style>
  html,body{color:#f4f4f5;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
@@ -53,7 +54,7 @@ const I=({n,s=20,c=""})=><svg width={s} height={s} viewBox="0 0 24 24" fill="non
 const BOOTY="M12 7.5C10.5 4.5 4.5 4.5 3.2 10.2 2.3 14.5 5 19.5 9 19.5c1.3 0 2.2-.6 3-1.8.8 1.2 1.7 1.8 3 1.8 4 0 6.7-5 5.8-9.3C19.5 4.5 13.5 4.5 12 7.5ZM12 7.5v10.2";
 const Booty=()=><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BOOTY}/></svg>;
 
-const REV=2;
+const REV=3;
 
 /* ---------- Data ---------- */
 const MUSCLES=["Chest","Back","Shoulders","Biceps","Triceps","Quads","Glutes","Hamstrings","Calves","Core"];
@@ -530,13 +531,36 @@ function App(){
  // ----- backup / restore (works with no account)
  const exportData=()=>{const b=new Blob([JSON.stringify({app:"GitThick",rev:REV,exported:Date.now(),routines,custom,logs,cfg},null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gitthick-backup-"+new Date().toISOString().slice(0,10)+".json";a.click()};
- const importData=async f=>{
-  try{const d=JSON.parse(await f.text());if(d.app!=="GitThick")throw 0;
-   if(!confirm(`Import ${d.logs.length} workouts, ${d.routines.length} routines and ${d.custom.length} custom exercises? Existing items with the same ID are overwritten; nothing else is deleted.`))return;
-   const un=(a,b)=>{const m=new Map(a.map(x=>[x.id,x]));b.forEach(x=>m.set(x.id,x));return[...m.values()]};
-   setLogs(ls=>un(ls,d.logs).sort((a,b)=>b.date-a.date));setRoutines(r=>un(r,d.routines));setCustom(c=>un(c,d.custom));
-  }catch{alert("That file isn't a GitThick backup.")}
+ const applyBackup=d=>{
+  if(!d||d.app!=="GitThick")throw new Error("Not a GitThick backup");
+  const L=d.logs||[],R=d.routines||[],C2=d.custom||[];
+  if(!confirm(`Import ${L.length} workouts, ${R.length} routines and ${C2.length} custom exercises? Items with the same ID are overwritten; nothing else is deleted.`))return;
+  const un=(a,b)=>{const m=new Map(a.map(x=>[x.id,x]));b.forEach(x=>m.set(x.id,x));return[...m.values()]};
+  setLogs(ls=>un(ls,L).sort((a,b)=>b.date-a.date));setRoutines(r=>un(r,R));setCustom(c=>un(c,C2));
  };
+ const importData=async f=>{try{applyBackup(JSON.parse(await f.text()))}catch(e){alert("That file isn't a GitThick backup.")}};
+
+ // ----- GitHub backup: commits a JSON file to a repo after changes (at most every ~5 min)
+ const [git,setGit]=useLS("hv_git",{owner:"",repo:"",branch:"main",path:"data/gitthick-data.json",token:"",auto:true});
+ const [gitMsg,setGitMsg]=useState("");
+ const gitOk=!!(git.owner&&git.repo&&git.token);
+ const hsh=t=>{let h=5381;for(let k=0;k<t.length;k++)h=((h<<5)+h+t.charCodeAt(k))|0;return String(h)};
+ const gitSave=async force=>{
+  if(!gitOk){setGitMsg("Fill in username, repo and token first.");return}
+  const sig=hsh(JSON.stringify({routines,custom,logs,cfg}));
+  if(!force&&sig===localStorage.getItem("hv_githash"))return;
+  try{setGitMsg("Saving to GitHub…");
+   await GitBackup.save(git,{app:"GitThick",rev:REV,exported:Date.now(),routines,custom,logs,cfg});
+   localStorage.setItem("hv_githash",sig);localStorage.setItem("hv_gitlast",String(Date.now()));
+   setGitMsg("Backed up "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
+  }catch(e){setGitMsg("Backup failed: "+(e.message||e))}
+ };
+ useEffect(()=>{
+  if(!gitOk||!git.auto)return;
+  const last=+localStorage.getItem("hv_gitlast")||0,wait=Math.max(20000,last+5*60000-Date.now());
+  const t=setTimeout(()=>gitSave(false),wait);return()=>clearTimeout(t);
+ },[logs,routines,custom,cfg,gitOk,git.auto]);
+ const gitRestore=async()=>{try{setGitMsg("Loading…");applyBackup(await GitBackup.load(git));setGitMsg("Restore finished")}catch(e){setGitMsg("Restore failed: "+(e.message||e))}};
 
  const lastNote=id=>{for(const l of logs){const e=l.ex.find(x=>x.id===id&&x.note);if(e)return e.note}return""};
  const prev=(id,i)=>{for(const l of logs){const e=l.ex.find(x=>x.id===id);if(e&&e.sets[i])return{...e.sets[i],unit:e.unit||l.unit}}return null};
@@ -590,7 +614,7 @@ function App(){
   {edit&&<Editor {...{edit,setEdit,ex,openPicker,saveRoutine}}/>}
   {picker&&<Picker all={all} onPick={id=>{picker(id);setPicker(null)}} onClose={()=>setPicker(null)}/>}
   {summary&&<Summary log={summary} onClose={()=>setSummary(null)}/>}
-  {acct&&<Account {...{cfg,setCfg,sync,doSync,exportData,importData,onClose:()=>setAcct(false)}}/>}
+  {acct&&<Account {...{cfg,setCfg,sync,doSync,exportData,importData,git,setGit,gitMsg,gitSave,gitRestore,onClose:()=>setAcct(false)}}/>}
   {showCfg&&<Settings {...{cfg,setCfg,toggleUnit,onClose:()=>setShowCfg(false)}}/>}
  </div>;
 }
@@ -946,7 +970,7 @@ function Summary({log,onClose}){
 }
 
 /* ---------- Account, sync, following, backup ---------- */
-function Account({cfg,setCfg,sync,doSync,exportData,importData,onClose}){
+function Account({cfg,setCfg,sync,doSync,exportData,importData,git,setGit,gitMsg,gitSave,gitRestore,onClose}){
  const C=window.Cloud;
  const [mode,setMode]=useState("in"),[em,setEm]=useState(""),[pw,setPw]=useState(""),[err,setErr]=useState(""),[busy,setBusy]=useState(false);
  const [un,setUn]=useState(""),[dn,setDn]=useState(""),[fol,setFol]=useState([]),[feed,setFeed]=useState([]),[q,setQ]=useState("");
@@ -991,7 +1015,19 @@ function Account({cfg,setCfg,sync,doSync,exportData,importData,onClose}){
   <div className="flex items-center justify-between"><h2 className="font-bold text-lg">Account</h2><button onClick={onClose} className="p-2 text-zinc-400"><I n="x" s={24}/></button></div>
   {body}
   {err&&<p className="text-sm text-red-400">{err}</p>}
-  <H>Backup</H>
+  <H>GitHub backup</H>
+  <div className="card p-4 space-y-3">
+   <p className="text-sm text-zinc-400">Saves your data as a JSON file in a GitHub repo shortly after it changes (at most every ~5 minutes). Use a <b>private</b> repo: the file holds your whole workout history.</p>
+   <div className="grid grid-cols-2 gap-2"><input value={git.owner} onChange={e=>setGit({...git,owner:e.target.value.trim()})} placeholder="GitHub username" autoCapitalize="none" className="p-3 min-w-0"/><input value={git.repo} onChange={e=>setGit({...git,repo:e.target.value.trim()})} placeholder="Repo name" autoCapitalize="none" className="p-3 min-w-0"/></div>
+   <div className="grid grid-cols-2 gap-2"><input value={git.branch} onChange={e=>setGit({...git,branch:e.target.value.trim()})} placeholder="Branch (main)" autoCapitalize="none" className="p-3 min-w-0"/><input value={git.path} onChange={e=>setGit({...git,path:e.target.value.trim()})} placeholder="File path" autoCapitalize="none" className="p-3 min-w-0"/></div>
+   <input type="password" value={git.token} onChange={e=>setGit({...git,token:e.target.value.trim()})} placeholder="Fine-grained access token" className="w-full p-3"/>
+   <div className="flex items-center justify-between"><span className="text-sm">Back up automatically</span>
+    <button onClick={()=>setGit({...git,auto:!git.auto})} className={"w-14 h-8 rounded-full p-1 transition "+(git.auto?"bg-blue-600":"bg-zinc-700")}><div className={"w-6 h-6 bg-white rounded-full transition "+(git.auto?"translate-x-6":"")}/></button></div>
+   <div className="flex gap-2"><Btn onClick={()=>gitSave(true)} c="flex-1 bg-blue-600">Back up now</Btn><Btn onClick={gitRestore} c="flex-1 bg-white/5">Restore</Btn></div>
+   {gitMsg&&<p className="text-xs text-zinc-400">{gitMsg}</p>}
+   <p className="text-[11px] text-zinc-500">The token is stored in this browser only and is never included in backups or synced. Don't use this on a shared device.</p>
+  </div>
+  <H>Backup file</H>
   <div className="card p-4 space-y-3"><p className="text-sm text-zinc-400">Save everything to a file, or restore it on another phone or browser. No account needed.</p>
    <div className="flex gap-2"><Btn onClick={exportData} c="flex-1 bg-white/5 flex items-center justify-center gap-2"><I n="download" s={18}/>Export</Btn>
     <label className="flex-1 active:scale-[.97] rounded-xl font-semibold min-h-[48px] bg-white/5 flex items-center justify-center gap-2 cursor-pointer"><I n="upload" s={18}/>Import<input type="file" accept="application/json,.json" className="hidden" onChange={e=>{const f=e.target.files[0];if(f)importData(f);e.target.value=""}}/></label></div></div>
