@@ -2,6 +2,16 @@
 
 To go back, copy the files from `revisions/rev-N/` over the files in the repo root and push.
 
+## Rev 6
+- 120+ more leg exercises: kickbacks, cable pull-throughs, seated and standing leg extensions, more calf raises, lunges, squat variations, hamstring curls and deadlift variations
+- New Abductors muscle group (hip abduction out and in) with its own spot on the muscle diagram
+
+## Rev 5
+- Added belt squat exercises to the library
+
+## Rev 4
+- New muscle model: shaded grayscale body with a red heat-map glow on the worked muscles, larger glutes and hips
+
 ## Rev 3
 - Automatic backup of all data to a JSON file in a GitHub repo (token-based; see SETUP.md), with Back up now and Restore
 - Service worker no longer caches GitHub/Firebase API responses

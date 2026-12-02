@@ -54,10 +54,10 @@ const I=({n,s=20,c=""})=><svg width={s} height={s} viewBox="0 0 24 24" fill="non
 const BOOTY="M12 7.5C10.5 4.5 4.5 4.5 3.2 10.2 2.3 14.5 5 19.5 9 19.5c1.3 0 2.2-.6 3-1.8.8 1.2 1.7 1.8 3 1.8 4 0 6.7-5 5.8-9.3C19.5 4.5 13.5 4.5 12 7.5ZM12 7.5v10.2";
 const Booty=()=><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BOOTY}/></svg>;
 
-const REV=3;
+const REV=6;
 
 /* ---------- Data ---------- */
-const MUSCLES=["Chest","Back","Shoulders","Biceps","Triceps","Quads","Glutes","Hamstrings","Calves","Core"];
+const MUSCLES=["Chest","Back","Shoulders","Biceps","Triceps","Quads","Glutes","Abductors","Hamstrings","Calves","Core"];
 const L=(m,e,list)=>list.map(n=>({id:(e+"-"+n).toLowerCase().replace(/\W+/g,"-"),name:n,muscle:m,equip:e}));
 const OLD=[
 ...L("Chest","Cable",["Cable Chest Fly","Low-to-High Cable Fly","High-to-Low Cable Fly","Cable Crossover","Cable Chest Press"]),
@@ -388,6 +388,167 @@ Banded Lateral Walk
 Banded Monster Walk
 Banded Clamshell
 Banded Glute Kickback
+# Quads / Machine
+Belt Squat Machine (Lever / Pendulum)
+Belt Squat (Narrow Stance)
+Belt Squat (Heels Elevated)
+# Glutes / Machine
+Belt Squat (Wide Sumo Stance)
+Belt Squat (Deficit)
+# Quads / Dumbbell
+Dip Belt Squat (Dumbbell or Plate Hanging)
+# Glutes / Cable
+Cable Glute Kickback (Straight Leg)
+Cable Glute Kickback (Bent Knee)
+Cable Kickback (Standing, Hinged Forward)
+Cable Kneeling Glute Kickback
+Cable Standing Leg Extension (Rear, Glute)
+Cable Pull-Through (Glute Focus, Wide Stance)
+Single-Leg Cable Pull-Through (Glute Focus)
+# Glutes / Machine
+Standing Glute Kickback Machine
+Standing Leg Extension Machine (Rear, Glute)
+Quadruped Glute Kickback Machine
+Smith Machine Glute Kickback
+Reverse Hyperextension (Glute Focus)
+Glute-Focused Back Extension Machine
+# Glutes / Bodyweight
+Quadruped Hip Extension (Bent Knee)
+Standing Glute Kickback (Bodyweight)
+Kneeling Bent-Leg Kickback
+# Glutes / Dumbbell
+Dumbbell Donkey Kick (Held Behind Knee)
+Dumbbell Kickback (Bench Supported)
+# Glutes / Kettlebell
+Kettlebell Swing (Glute Focus)
+# Glutes / Other
+Ankle-Weight Donkey Kick
+Ankle-Weight Standing Kickback
+Banded Donkey Kick
+# Abductors / Machine
+Standing Hip Abduction Machine
+Seated Hip Adduction Machine (Inner Thigh)
+Standing Hip Adduction Machine
+# Abductors / Cable
+Cable Standing Hip Abduction (Ankle Strap, Out)
+Cable Standing Hip Adduction (Ankle Strap, In)
+Cable Side-Lying Hip Abduction
+# Abductors / Dumbbell
+Dumbbell Side-Lying Hip Abduction
+Weighted Copenhagen Plank
+# Abductors / Bodyweight
+Side-Lying Hip Abduction (Leg Raise)
+Side-Lying Hip Adduction
+Copenhagen Plank
+Standing Hip Abduction (Bodyweight)
+Standing Lateral Leg Raise
+# Abductors / Other
+Banded Hip Abduction (Seated)
+Banded Hip Abduction (Standing)
+Banded Hip Adduction (Standing)
+Banded Side Steps (Mini Band)
+Banded Crab Walk
+# Quads / Machine
+Seated Leg Extension (Single Leg)
+Seated Leg Extension (Toes Out)
+Seated Leg Extension (Toes In)
+Seated Leg Extension (Stretched Partials)
+Single-Leg Leg Press
+Leg Press (Low, Narrow Foot Placement)
+Reverse Hack Squat Machine
+Pendulum Squat Machine
+V-Squat Machine
+Sissy Squat Machine
+Smith Machine Front Squat
+Smith Machine Cyclist Squat
+# Quads / Barbell
+Barbell Safety Bar Squat
+Barbell Overhead Squat
+Barbell Split Squat
+Barbell Lateral Lunge
+Barbell Step-Up
+Barbell Hack Squat (Behind Legs)
+Landmine Squat
+Landmine Reverse Lunge
+# Quads / Dumbbell
+Dumbbell Front Squat
+Dumbbell Split Squat
+Dumbbell Lateral Lunge
+Dumbbell Cossack Squat
+Dumbbell Overhead Lunge
+Dumbbell Goblet Reverse Lunge
+Dumbbell Cyclist Squat (Heels Elevated)
+Dumbbell Thruster
+# Quads / Cable
+Cable Seated Leg Extension
+Cable Step-Up
+Cable Split Squat
+# Quads / Bodyweight
+Wall Sit
+Box Jump
+Reverse Nordic Curl
+Heels-Elevated Squat (Bodyweight)
+Bodyweight Lateral Lunge
+Shrimp Squat
+# Quads / Other
+Spanish Squat (Banded)
+Sled Push
+Backward Sled Drag
+# Hamstrings / Cable
+Cable Standing Leg Curl (Ankle Strap)
+Cable Hamstring Kickback (Standing)
+Cable Lying Leg Curl
+Cable Romanian Deadlift
+Cable Good Morning
+Cable Pull-Through (Hamstring Focus)
+Cable Pull-Through (Rope, Hinge Emphasis)
+Single-Leg Cable Pull-Through (Hamstring Focus)
+# Hamstrings / Dumbbell
+Dumbbell Stiff-Leg Deadlift
+Single-Leg Dumbbell Stiff-Leg Deadlift
+Dumbbell Good Morning
+Dumbbell Leg Curl (Prone Bench)
+# Hamstrings / Barbell
+Barbell Single-Leg Romanian Deadlift
+Barbell Deficit Romanian Deadlift
+Trap Bar Romanian Deadlift
+# Hamstrings / Machine
+Smith Machine Romanian Deadlift
+Seated Single-Leg Curl Machine
+Lying Single-Leg Curl Machine
+Standing Hamstring Kickback Machine
+# Hamstrings / Bodyweight
+Stability Ball Leg Curl
+Slider Leg Curl
+Hamstring Bridge Walkout
+# Hamstrings / Kettlebell
+Kettlebell Stiff-Leg Deadlift
+# Hamstrings / Other
+Banded Standing Leg Curl
+Banded Lying Leg Curl
+# Calves / Barbell
+Barbell Standing Calf Raise
+Barbell Seated Calf Raise
+# Calves / Dumbbell
+Single-Leg Dumbbell Calf Raise
+Dumbbell Seated Calf Raise
+# Calves / Machine
+Donkey Calf Raise Machine
+Leg Press Calf Raise
+Hack Squat Calf Raise
+Smith Machine Seated Calf Raise
+Single-Leg Standing Calf Raise Machine
+Belt Squat Calf Raise
+# Calves / Cable
+Cable Standing Calf Raise
+# Calves / Bodyweight
+Standing Calf Raise (Bodyweight, Two-Leg)
+Stair Calf Raise (Deficit)
+Tibialis Raise (Against Wall)
+# Calves / Kettlebell
+Kettlebell Calf Raise
+# Calves / Other
+Tibialis Bar Raise
 `;
 // Old short-name exercises map onto the new full names so existing history and templates keep working (ids preserved).
 const LEG={"Cable Chest Fly":"Standing Cable Chest Fly (Middle Pulley)","Low-to-High Cable Fly":"Low-to-High Cable Fly (Upper Chest)","High-to-Low Cable Fly":"High-to-Low Cable Crossover (Lower Chest)","Cable Chest Press":"Standing Cable Chest Press",
@@ -403,11 +564,12 @@ const LEG={"Cable Chest Fly":"Standing Cable Chest Fly (Middle Pulley)","Low-to-
 "DB Goblet Squat":"Dumbbell Goblet Squat","DB Romanian Deadlift":"Dumbbell Romanian Deadlift","DB Walking Lunge":"Dumbbell Walking Lunges / Reverse Lunges","DB Bulgarian Split Squat":"Dumbbell Bulgarian Split Squat","DB Step-Up":"Dumbbell Step-Ups","DB Calf Raise":"Dumbbell Standing Calf Raise (on elevated ledge)",
 "Cable Pull-Through":"Cable Pull-Through (Glutes / Hamstrings)","Cable Squat":"Cable Squat (Low Pulley)","Cable Glute Kickback":"Standing Cable Glute Kickback (Ankle strap)","Cable Hip Abduction":"Cable Hip Abduction / Adduction (Ankle strap)",
 "DB Hip Thrust":"Dumbbell Hip Thrust","DB Sumo Squat":"Dumbbell Sumo Squat","Cable Crunch":"Kneeling Cable Crunch (Rope attachment)","Cable Woodchop":"High-to-Low Cable Woodchop","Pallof Press":"Cable Pallof Press (Anti-rotation hold)","DB Russian Twist":"Dumbbell Russian Twist","DB Side Bend":"Dumbbell Side Bend"};
+const ABD=["Cable Hip Abduction / Adduction (Ankle strap)","Standing / Seated Abductor & Adductor Machine","Seated Hip Abduction Machine","Seated Hip Abduction Machine (Leaning Forward)","Banded Lateral Walk","Banded Monster Walk","Banded Clamshell","Fire Hydrants"];
 const NEW=[];{let cm,ce;const seen={};
  RAW.trim().split("\n").forEach(l=>{l=l.trim();if(!l)return;
   if(l[0]==="#"){[cm,ce]=l.slice(1).split(" / ").map(x=>x.trim());return}
   const o=OLD.find(x=>LEG[x.name]===l),id=o?o.id:"x-"+l.toLowerCase().replace(/\W+/g,"-");
-  if(!seen[id]){seen[id]=1;NEW.push({id,name:l,muscle:cm,equip:ce})}});}
+  if(!seen[id]){seen[id]=1;NEW.push({id,name:l,muscle:ABD.includes(l)?"Abductors":cm,equip:ce})}});}
 const LIB=[...NEW,...OLD.filter(o=>!NEW.some(n=>n.id===o.id)).map(o=>({...o,muscle:fixM(o.muscle)}))];
 
 /* ---------- Helpers ---------- */
@@ -1046,13 +1208,14 @@ const spl=(P,mir)=>{const n=P.length,X=p=>ACX+(mir?-p[0]:p[0]),f=v=>Math.round(v
 const fullP=P=>[...P,...P.slice(1,-1).reverse().map(p=>[-p[0],p[1]])];
 const rrR=(x,y,w,h,r)=>`M${x} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x}Z`;
 // body parts: [points, mirrored-pair?]
+const rrL=(x,y,w,h,r)=>`M${x} ${y}H${x-w+r}Q${x-w} ${y} ${x-w} ${y+r}V${y+h-r}Q${x-w} ${y+h} ${x-w+r} ${y+h}H${x}Z`;
 const BODY=[
  [fullP([[0,8],[12,11],[16,26],[14,40],[8,50],[0,53]]),0],
  [fullP([[0,46],[8,48],[8,60],[12,70],[0,72]]),0],
- [fullP([[0,64],[12,62],[30,68],[44,80],[43,94],[37,108],[34,124],[31,142],[30,156],[35,172],[35,190],[25,202],[10,208],[0,210]]),0],
+ [fullP([[0,64],[12,62],[30,68],[44,80],[43,94],[37,108],[33,124],[28,142],[30,158],[38,174],[44,192],[44,208],[34,220],[14,226],[0,228]]),0],
  [[[38,70],[50,74],[57,84],[58,100],[56,122],[53,146],[49,156],[44,158],[41,148],[40,128],[39,108],[36,88]],1],
  [[[46,150],[54,150],[58,164],[61,184],[62,200],[64,214],[65,232],[63,244],[58,246],[55,238],[54,222],[53,210],[50,196],[46,176],[44,160]],1],
- [[[2,196],[18,192],[32,196],[36,214],[34,234],[31,254],[29,268],[28,282],[27,298],[24,316],[21,336],[26,352],[32,360],[10,362],[11,350],[12,336],[12,318],[11,300],[10,282],[9,266],[8,250],[4,230],[2,212]],1]];
+ [[[2,210],[18,203],[36,208],[42,226],[40,248],[35,266],[31,280],[30,294],[28,306],[25,322],[22,340],[26,354],[32,362],[10,364],[11,352],[12,340],[12,322],[11,306],[10,290],[9,276],[7,258],[3,238]],1]];
 const FORE=[[44,150],[54,150],[58,164],[61,186],[62,202],[54,200],[50,184],[45,166]];
 const DELT_F=[[38,72],[46,74],[52,82],[53,96],[50,108],[44,108],[40,98],[37,86]];
 const DELT_S=[[50,74],[58,82],[58,100],[53,114],[49,110],[52,98],[52,86]];
@@ -1064,25 +1227,26 @@ const RG={
   fdelt:[DELT_F],sdelt:[DELT_S],
   bi:[[[41,108],[48,104],[54,112],[55,128],[53,142],[48,148],[43,142],[40,126]]],
   fore:[FORE],
-  quad:[[[4,204],[20,200],[35,204],[36,224],[33,250],[29,268],[20,271],[11,268],[7,250],[4,228]]],
-  calf:[[[20,282],[27,290],[26,308],[22,324],[17,320],[14,300],[14,286]]]},
+  quad:[[[4,214],[22,208],[40,214],[41,234],[37,256],[31,274],[20,277],[11,274],[7,256],[4,234]]],
+  calf:[[[20,290],[28,298],[27,316],[23,332],[17,328],[14,308],[14,294]]],
+  abd:[[[30,190],[40,198],[42,212],[36,218],[29,208]],[[3,222],[12,222],[15,244],[13,262],[6,258],[3,240]]]},
  back:{
-  lat:[[[13,130],[22,112],[36,98],[37,108],[34,124],[31,142],[29,156],[22,158],[14,150]]],
+  lat:[[[13,130],[22,112],[36,98],[37,108],[33,124],[29,142],[28,156],[22,160],[14,150]]],
   lback:[[[1,130],[11,128],[15,142],[14,162],[9,172],[1,174]]],
   rdelt:[DELT_F],sdelt:[DELT_S],
   tri:[[[41,104],[49,100],[55,110],[56,128],[54,144],[48,150],[43,144],[40,126]]],
   fore:[FORE],
-  glute:[[[1,178],[14,174],[29,178],[35,190],[34,206],[25,214],[12,214],[2,208]]],
-  ham:[[[4,214],[20,212],[35,214],[34,238],[31,260],[26,271],[15,271],[10,252],[4,236]]],
-  calf:[[[11,276],[20,274],[27,284],[28,300],[25,316],[19,324],[13,318],[10,296]]]}};
+  ham:[[[3,236],[14,233],[26,232],[38,236],[39,256],[35,274],[29,282],[15,282],[8,266],[4,250]]],
+  calf:[[[11,290],[20,286],[28,296],[30,312],[26,328],[19,336],[13,328],[10,308]]],
+  glute:[[[1,170],[14,164],[28,166],[39,178],[44,198],[42,216],[32,230],[18,234],[6,230],[1,220]]],
+  abd:[[[26,170],[38,174],[44,188],[42,202],[32,200],[25,186]],[[3,222],[12,222],[15,244],[13,262],[6,258],[3,240]]]}};
 const TRAPB=fullP([[0,60],[14,62],[30,70],[44,80],[36,92],[24,106],[12,128],[0,150]]);
-const rrL=(x,y,w,h,r)=>`M${x} ${y}H${x-w+r}Q${x-w} ${y} ${x-w} ${y+r}V${y+h-r}Q${x-w} ${y+h} ${x-w+r} ${y+h}H${x}Z`;
-const ABS=[[110,14,12],[126,14,12],[142,14,11],[158,14,10],[174,14,8]].flatMap(([y,h,w])=>[rrR(101,y,w,h,4),rrL(99,y,w,h,4)]);
+const ABS=[[112,14,12],[128,14,12],[144,14,11],[160,14,10],[176,14,8]].flatMap(([y,h,w])=>[rrR(101,y,w,h,4),rrL(99,y,w,h,4)]);
 const PARTD=BODY.flatMap(([P,pair])=>pair?[spl(P),spl(P,1)]:[spl(P)]);
 const RGD={front:{},back:{}};
 for(const v in RG)for(const k in RG[v])RGD[v][k]=RG[v][k].flatMap(P=>[spl(P),spl(P,1)]);
 RGD.front.abs=ABS;RGD.back={trap:[spl(TRAPB)],...RGD.back};
-const LBL={chest:"Chest",fdelt:"Front delts",sdelt:"Side delts",rdelt:"Rear delts",bi:"Biceps",tri:"Triceps",fore:"Forearms",abs:"Abs",obl:"Obliques",quad:"Quads",calf:"Calves",trap:"Traps",lat:"Lats / upper back",lback:"Lower back",glute:"Glutes",ham:"Hamstrings"};
+const LBL={chest:"Chest",fdelt:"Front delts",sdelt:"Side delts",rdelt:"Rear delts",bi:"Biceps",tri:"Triceps",fore:"Forearms",abs:"Abs",obl:"Obliques",quad:"Quads",calf:"Calves",trap:"Traps",lat:"Lats / upper back",lback:"Lower back",glute:"Glutes",abd:"Abductors",ham:"Hamstrings"};
 function regionsOf(e){const n=e.name||"",m=e.muscle,t=r=>r.test(n);
  if(m==="Chest")return["chest"];
  if(m==="Back")return t(/Shrug/)?["trap"]:t(/Extension|Good Morning|Deadlift|Hyperextension/)?["lback"]:t(/Face Pull|Y-Raise/)?["rdelt","trap"]:t(/Pull-Up|Chin|Pulldown|Pullover|Muscle-Up/)?["lat"]:["lat","trap"];
@@ -1091,6 +1255,7 @@ function regionsOf(e){const n=e.name||"",m=e.muscle,t=r=>r.test(n);
  if(m==="Triceps")return["tri"];
  if(m==="Quads")return["quad"];
  if(m==="Glutes")return["glute"];
+ if(m==="Abductors")return["abd"];
  if(m==="Hamstrings")return["ham"];
  if(m==="Calves")return["calf"];
  if(m==="Core")return t(/Oblique|Woodchop|Twist|Side Bend|Pallof|Side Plank|Suitcase|Rotation/)?["abs","obl"]:["abs"];
@@ -1098,13 +1263,20 @@ function regionsOf(e){const n=e.name||"",m=e.muscle,t=r=>r.test(n);
 /*JSX*/
 function Body({view,on}){
  const cold=[],hot=[];
- Object.keys(RGD[view]).forEach(k=>RGD[view][k].forEach((d,i)=>(on.includes(k)?hot:cold).push(<path key={k+i} d={d}/>)));
+ Object.keys(RGD[view]).forEach(k=>RGD[view][k].forEach(d=>(on.includes(k)?hot:cold).push(d)));
+ const P=PARTD.map((d,i)=><path key={i} d={d}/>),H=()=>hot.map((d,i)=><path key={i} d={d}/>);
  return <svg viewBox="0 0 200 372" className="w-full">
-  <defs><linearGradient id="anHot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f87171"/><stop offset="1" stopColor="#dc2626"/></linearGradient></defs>
-  <g stroke="#3d3d47" strokeWidth="1.8" strokeLinejoin="round" fill="#222227">{PARTD.map((d,i)=><path key={i} d={d}/>)}</g>
-  <g fill="#222227">{PARTD.map((d,i)=><path key={i} d={d}/>)}</g>
-  <g fill="#2f2f36" stroke="#17171b" strokeWidth="1" strokeLinejoin="round">{cold}</g>
-  <g fill="url(#anHot)" stroke="#17171b" strokeWidth="1" strokeLinejoin="round" style={{filter:"drop-shadow(0 0 5px rgba(239,68,68,.6))"}}>{hot}</g>
+  <defs>
+   <linearGradient id="anBd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#5d5d66"/><stop offset=".45" stopColor="#d9d9de"/><stop offset=".6" stopColor="#c9c9cf"/><stop offset="1" stopColor="#5d5d66"/></linearGradient>
+   <radialGradient id="anMu" cx=".42" cy=".38" r=".75"><stop offset="0" stopColor="#fff" stopOpacity=".38"/><stop offset=".6" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".3"/></radialGradient>
+   <radialGradient id="anHot" cx=".5" cy=".5" r=".62"><stop offset="0" stopColor="#ff1010"/><stop offset=".55" stopColor="#e50d0d" stopOpacity=".95"/><stop offset="1" stopColor="#d40f0f" stopOpacity=".45"/></radialGradient>
+   <filter id="anB1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter>
+   <filter id="anB2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <g stroke="#2e2e35" strokeWidth="2" strokeLinejoin="round" fill="#8a8a92">{P}</g>
+  <g fill="url(#anBd)">{P}</g>
+  <g fill="url(#anMu)" stroke="#000" strokeOpacity=".25" strokeWidth=".6" strokeLinejoin="round">{cold.map((d,i)=><path key={i} d={d}/>)}</g>
+  {hot.length>0&&<g><g fill="#ff2a2a" opacity=".55" filter="url(#anB2)">{H()}</g><g fill="url(#anHot)" filter="url(#anB1)">{H()}</g><g fill="url(#anMu)" stroke="#5a0000" strokeOpacity=".4" strokeWidth=".6" strokeLinejoin="round" opacity=".5">{H()}</g></g>}
  </svg>;
 }
 function Demo({info,nm}){
