@@ -2,6 +2,14 @@
 
 To go back, copy the files from `revisions/rev-N/` over the files in the repo root and push.
 
+## 0.9  (follows Rev 6; folder: revisions/v0.9)
+- New gray écorché-style muscle model (front/back toggle, muscle fibres, tendons, red heat-map glow)
+- Fixed the default rest timer setting glitching and refusing to change
+- Each exercise remembers its last rest time, weight, reps and number of sets; new sets copy the previous set
+- Exercise notes are saved on their own and show up in your next workout
+- Removed the dotted underline on exercise names (still tappable); added a Finish Workout button at the bottom
+- Happier rest-over chime
+
 ## Rev 6
 - 120+ more leg exercises: kickbacks, cable pull-throughs, seated and standing leg extensions, more calf raises, lunges, squat variations, hamstring curls and deadlift variations
 - New Abductors muscle group (hip abduction out and in) with its own spot on the muscle diagram

@@ -54,7 +54,7 @@ const I=({n,s=20,c=""})=><svg width={s} height={s} viewBox="0 0 24 24" fill="non
 const BOOTY="M12 7.5C10.5 4.5 4.5 4.5 3.2 10.2 2.3 14.5 5 19.5 9 19.5c1.3 0 2.2-.6 3-1.8.8 1.2 1.7 1.8 3 1.8 4 0 6.7-5 5.8-9.3C19.5 4.5 13.5 4.5 12 7.5ZM12 7.5v10.2";
 const Booty=()=><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BOOTY}/></svg>;
 
-const REV=6;
+const REV="0.9";
 
 /* ---------- Data ---------- */
 const MUSCLES=["Chest","Back","Shoulders","Biceps","Triceps","Quads","Glutes","Abductors","Hamstrings","Calves","Core"];
@@ -587,7 +587,11 @@ function wavUrl(fn,secs,rate=16000){const n=Math.floor(secs*rate),b=new ArrayBuf
  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,fn(i/rate)))*32767,true);
  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}));}
-const ALARM=wavUrl(t=>{const p=t%.6;return p<.3?Math.sin(2*Math.PI*(p<.15?988:1319)*t)*Math.min(1,p*60,(.3-p)*60)*.95:0},2.4);
+const ALARM=wavUrl(t=>{let v=0;
+ for(const [f,t0] of [[523.25,0],[659.25,.13],[783.99,.26],[1046.5,.4],[1318.5,.56]]){const u=t-t0;if(u<0)continue;
+  const a=Math.min(1,u*120)*Math.exp(-u*4.2);
+  v+=a*(Math.sin(6.2832*f*u)+.35*Math.sin(6.2832*f*2*u)*Math.exp(-u*6)+.12*Math.sin(6.2832*f*3*u)*Math.exp(-u*9))}
+ return v*.24},1.9);
 const KEEP=wavUrl(t=>Math.sin(2*Math.PI*25*t)*.003,2);
 let AU;const aud=()=>AU||(AU=new Audio());
 const keepOn=()=>{try{const a=aud();a.src=KEEP;a.loop=true;a.volume=1;a.play().catch(()=>{})}catch{}};
@@ -624,6 +628,7 @@ function App(){
  const [logs,setLogs]=useLS("hv_logs",[]);
  const [cfg,setCfg]=useLS("hv_cfg",{unit:"lbs",rest:90,sound:true,vibe:true,share:true,restBy:{}});
  const [aw,setAw]=useLS("hv_active",null);
+ const [notes,setNotes]=useLS("hv_notes",{});
  const [rest,setRest]=useState(null);
  const [now,setNow]=useState(Date.now());
  const [edit,setEdit]=useState(null);
@@ -639,7 +644,7 @@ function App(){
  const all=[...LIB,...custom.map(c=>({...c,muscle:fixM(c.muscle)}))];
  const ex=id=>all.find(e=>e.id===id)||{name:"Deleted exercise",muscle:"",equip:""};
 
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(t)},[]);
+ useEffect(()=>{if(!aw&&!rest)return;const t=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(t)},[!!aw,!!rest]);
  useEffect(()=>{
   if(!rest||rest.done)return;
   const t=setTimeout(()=>{
@@ -673,17 +678,17 @@ function App(){
    if(add.length)setLogs(ls=>{const x=new Set(ls.map(l=>l.id));return[...ls,...add.filter(l=>!x.has(l.id))].sort((a,b)=>b.date-a.date)});
    await Promise.all(logs.filter(l=>!remote.has(l.id)).map(l=>Cl.pushLog(l)));
    const m=r.meta,mod=+localStorage.getItem("hv_mod")||0;
-   if(m&&m.updated>mod){try{if(m.routines)setRoutines(JSON.parse(m.routines));if(m.custom)setCustom(JSON.parse(m.custom));if(m.cfg)setCfg(c=>({...c,...JSON.parse(m.cfg)}))}catch{}}
-   else await Cl.pushMeta({routines:JSON.stringify(routines),custom:JSON.stringify(custom),cfg:JSON.stringify(cfg)});
+   if(m&&m.updated>mod){try{if(m.routines)setRoutines(JSON.parse(m.routines));if(m.custom)setCustom(JSON.parse(m.custom));if(m.cfg)setCfg(c=>({...c,...JSON.parse(m.cfg)}));if(m.notes)setNotes(JSON.parse(m.notes))}catch{}}
+   else await Cl.pushMeta({routines:JSON.stringify(routines),custom:JSON.stringify(custom),cfg:JSON.stringify(cfg),notes:JSON.stringify(notes)});
    ready.current=true;setSync("Synced "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
   }catch(e){setSync("Sync failed: "+(e.message||e))}
  };
  useEffect(()=>{ready.current=false;if(uidNow)doSync()},[uidNow]);
  useEffect(()=>{
   if(!uidNow||!ready.current)return;
-  const t=setTimeout(()=>{localStorage.setItem("hv_mod",String(Date.now()));Cl.pushMeta({routines:JSON.stringify(routines),custom:JSON.stringify(custom),cfg:JSON.stringify(cfg)}).catch(()=>{})},1500);
+  const t=setTimeout(()=>{localStorage.setItem("hv_mod",String(Date.now()));Cl.pushMeta({routines:JSON.stringify(routines),custom:JSON.stringify(custom),cfg:JSON.stringify(cfg),notes:JSON.stringify(notes)}).catch(()=>{})},1500);
   return()=>clearTimeout(t);
- },[routines,custom,cfg]);
+ },[routines,custom,cfg,notes]);
  const cloudSave=log=>{
   if(!uidNow)return;
   Cl.pushLog(log).catch(()=>{});
@@ -691,14 +696,14 @@ function App(){
  };
 
  // ----- backup / restore (works with no account)
- const exportData=()=>{const b=new Blob([JSON.stringify({app:"GitThick",rev:REV,exported:Date.now(),routines,custom,logs,cfg},null,1)],{type:"application/json"});
+ const exportData=()=>{const b=new Blob([JSON.stringify({app:"GitThick",rev:REV,exported:Date.now(),routines,custom,logs,cfg,notes},null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gitthick-backup-"+new Date().toISOString().slice(0,10)+".json";a.click()};
  const applyBackup=d=>{
   if(!d||d.app!=="GitThick")throw new Error("Not a GitThick backup");
   const L=d.logs||[],R=d.routines||[],C2=d.custom||[];
   if(!confirm(`Import ${L.length} workouts, ${R.length} routines and ${C2.length} custom exercises? Items with the same ID are overwritten; nothing else is deleted.`))return;
   const un=(a,b)=>{const m=new Map(a.map(x=>[x.id,x]));b.forEach(x=>m.set(x.id,x));return[...m.values()]};
-  setLogs(ls=>un(ls,L).sort((a,b)=>b.date-a.date));setRoutines(r=>un(r,R));setCustom(c=>un(c,C2));
+  setLogs(ls=>un(ls,L).sort((a,b)=>b.date-a.date));setRoutines(r=>un(r,R));setCustom(c=>un(c,C2));if(d.notes)setNotes(n=>({...n,...d.notes}));
  };
  const importData=async f=>{try{applyBackup(JSON.parse(await f.text()))}catch(e){alert("That file isn't a GitThick backup.")}};
 
@@ -709,10 +714,10 @@ function App(){
  const hsh=t=>{let h=5381;for(let k=0;k<t.length;k++)h=((h<<5)+h+t.charCodeAt(k))|0;return String(h)};
  const gitSave=async force=>{
   if(!gitOk){setGitMsg("Fill in username, repo and token first.");return}
-  const sig=hsh(JSON.stringify({routines,custom,logs,cfg}));
+  const sig=hsh(JSON.stringify({routines,custom,logs,cfg,notes}));
   if(!force&&sig===localStorage.getItem("hv_githash"))return;
   try{setGitMsg("Saving to GitHub…");
-   await GitBackup.save(git,{app:"GitThick",rev:REV,exported:Date.now(),routines,custom,logs,cfg});
+   await GitBackup.save(git,{app:"GitThick",rev:REV,exported:Date.now(),routines,custom,logs,cfg,notes});
    localStorage.setItem("hv_githash",sig);localStorage.setItem("hv_gitlast",String(Date.now()));
    setGitMsg("Backed up "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
   }catch(e){setGitMsg("Backup failed: "+(e.message||e))}
@@ -721,15 +726,17 @@ function App(){
   if(!gitOk||!git.auto)return;
   const last=+localStorage.getItem("hv_gitlast")||0,wait=Math.max(20000,last+5*60000-Date.now());
   const t=setTimeout(()=>gitSave(false),wait);return()=>clearTimeout(t);
- },[logs,routines,custom,cfg,gitOk,git.auto]);
+ },[logs,routines,custom,cfg,notes,gitOk,git.auto]);
  const gitRestore=async()=>{try{setGitMsg("Loading…");applyBackup(await GitBackup.load(git));setGitMsg("Restore finished")}catch(e){setGitMsg("Restore failed: "+(e.message||e))}};
 
- const lastNote=id=>{for(const l of logs){const e=l.ex.find(x=>x.id===id&&x.note);if(e)return e.note}return""};
+ const lastNote=id=>notes[id]||(()=>{for(const l of logs){const e=l.ex.find(x=>x.id===id&&x.note);if(e)return e.note}return""})();
+ const setNote=(id,v)=>setNotes(n=>({...n,[id]:v}));
  const prev=(id,i)=>{for(const l of logs){const e=l.ex.find(x=>x.id===id);if(e&&e.sets[i])return{...e.sets[i],unit:e.unit||l.unit}}return null};
  const newSet=()=>({w:"",r:"",done:false});
+ const seed=(id,unit)=>{for(const l of logs){const e=l.ex.find(x=>x.id===id);if(e&&e.sets.length){const fu=e.unit||l.unit;return e.sets.map(s=>({w:String(conv(String(s.w),fu,unit)),r:String(s.r),done:false}))}}return[newSet(),newSet(),newSet()]};
  const start=(r)=>{
   if(aw&&!confirm("Replace the active workout?"))return;
-  setAw({name:r?r.name:"Quick Workout",start:Date.now(),unit:cfg.unit,ex:(r?r.ex:[]).map(id=>({id,note:lastNote(id),sets:[newSet(),newSet(),newSet()]}))});
+  setAw({name:r?r.name:"Quick Workout",start:Date.now(),unit:cfg.unit,ex:(r?r.ex:[]).map(id=>({id,note:lastNote(id),sets:seed(id,cfg.unit)}))});
   setRest(null);setTab("workout");
  };
  const upd=fn=>setAw(a=>{const n=JSON.parse(JSON.stringify(a));fn(n);return n});
@@ -761,7 +768,7 @@ function App(){
   </header>
   <main key={tab} className="px-4 pb fade">
    {tab==="home"&&<Home {...{routines,setRoutines,start,setEdit,ex,aw,setTab,logs,cfg}}/>}
-   {tab==="workout"&&<Workout {...{aw,upd,ex,prev,newSet,cfg,setCfg,rest,setRest,now,finish,setAw,openPicker,toggleUnit,start,setExView,logs,lastNote}}/>}
+   {tab==="workout"&&<Workout {...{aw,upd,ex,prev,newSet,cfg,setCfg,rest,setRest,now,finish,setAw,openPicker,toggleUnit,start,setExView,logs,lastNote,seed,setNote}}/>}
    {tab==="history"&&<History {...{logs,setLogs,setExView,cfg,setSummary}}/>}
    {tab==="library"&&<Library {...{all,custom,setCustom,setExView}}/>}
   </main>
@@ -870,7 +877,7 @@ function RestBar({rest,setRest,now,float}){
 }
 
 const REST_OPTS=[[0,"Off"],[30,"30s"],[45,"45s"],[60,"60s"],[90,"90s"],[120,"2 min"],[150,"2.5 min"],[180,"3 min"],[240,"4 min"],[300,"5 min"]];
-function Workout({aw,upd,ex,prev,newSet,cfg,setCfg,rest,setRest,now,finish,setAw,openPicker,toggleUnit,start,setExView,logs,lastNote}){
+function Workout({aw,upd,ex,prev,newSet,cfg,setCfg,rest,setRest,now,finish,setAw,openPicker,toggleUnit,start,setExView,logs,lastNote,seed,setNote}){
  if(!aw)return <div className="text-center py-20 space-y-4"><p className="text-zinc-400">No active workout.</p><Btn onClick={()=>start(null)} c="bg-blue-600">Start Empty Workout</Btn></div>;
  const vol=aw.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).reduce((b,s)=>b+(+s.w||0)*(+s.r||0),0),0);
  const done=aw.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
@@ -898,11 +905,11 @@ function Workout({aw,upd,ex,prev,newSet,cfg,setCfg,rest,setRest,now,finish,setAw
    const flags=prFlags(logs,e.id,aw.unit,e.sets),kinds=[...new Set(flags.filter(Boolean))],rv=restFor(e.id);
    const opts=REST_OPTS.some(o=>o[0]===rv)?REST_OPTS:[...REST_OPTS,[rv,rv+"s"]].sort((a,b)=>a[0]-b[0]);
    return <div key={ei} className="card p-3 space-y-2">
-   <div className="flex items-center"><div className="flex-1 min-w-0"><button onClick={()=>setExView(e.id)} className="font-bold text-blue-400 text-left underline decoration-dotted underline-offset-4">{ex(e.id).name}</button><div className="text-xs text-zinc-500">{ex(e.id).muscle}</div></div>
+   <div className="flex items-center"><div className="flex-1 min-w-0"><button onClick={()=>setExView(e.id)} className="font-bold text-blue-400 text-left">{ex(e.id).name}</button><div className="text-xs text-zinc-500">{ex(e.id).muscle}</div></div>
     <button onClick={()=>move(ei,-1)} className="p-2 text-zinc-400"><I n="chevU" s={18}/></button>
     <button onClick={()=>move(ei,1)} className="p-2 text-zinc-400"><I n="chevD" s={18}/></button>
     <button onClick={()=>upd(a=>{a.ex.splice(ei,1)})} className="p-2 text-zinc-500"><I n="trash" s={18}/></button></div>
-   <input value={e.note||""} onChange={ev=>upd(a=>{a.ex[ei].note=ev.target.value})} placeholder="Add notes (seat height, cues…)" className="w-full p-2 text-sm"/>
+   <input value={e.note||""} onChange={ev=>{upd(a=>{a.ex[ei].note=ev.target.value});setNote(e.id,ev.target.value)}} placeholder="Add notes (seat height, cues…)" className="w-full p-2 text-sm"/>
    <label className="flex items-center gap-2 text-xs text-zinc-400"><I n="clock" s={14}/>Rest after sets
     <select value={rv} onChange={ev=>setCfg({...cfg,restBy:{...(cfg.restBy||{}),[e.id]:+ev.target.value}})} className="!py-1 !px-2 text-xs">{opts.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    <div className="grid grid-cols-[2rem_1fr_4.2rem_4rem_3rem_1.5rem] gap-2 text-[11px] text-zinc-500 text-center items-center">
@@ -916,9 +923,10 @@ function Workout({aw,upd,ex,prev,newSet,cfg,setCfg,rest,setRest,now,finish,setAw
     <button onClick={()=>upd(a=>{a.ex[ei].sets.splice(si,1)})} className="text-zinc-600"><I n="x" s={14}/></button>
    </div>})}
    {kinds.length>0&&<div className="flex items-center gap-2 text-xs text-yellow-300"><I n="trophy" s={14}/>New record: {kinds.map(k=>k==="w"?"heaviest weight":"most reps at that weight").join(" + ")}</div>}
-   <Btn onClick={()=>upd(a=>{a.ex[ei].sets.push(newSet())})} c="w-full bg-zinc-800 text-sm">+ Add Set</Btn>
+   <Btn onClick={()=>upd(a=>{const L=a.ex[ei].sets,l=L[L.length-1],p=prev(e.id,L.length)||prev(e.id,0);L.push({w:l?l.w:(p?conv(String(p.w),p.unit,a.unit):""),r:l?l.r:(p?String(p.r):""),done:false})})} c="w-full bg-zinc-800 text-sm">+ Add Set</Btn>
   </div>})}
-  <Btn onClick={()=>openPicker(id=>upd(a=>{a.ex.push({id,note:lastNote(id),sets:[newSet(),newSet(),newSet()]})}))} c="w-full bg-blue-600/20 text-blue-400">+ Add Exercise</Btn>
+  <Btn onClick={()=>openPicker(id=>upd(a=>{a.ex.push({id,note:lastNote(id),sets:seed(id,a.unit)})}))} c="w-full bg-blue-600/20 text-blue-400">+ Add Exercise</Btn>
+  <Btn onClick={finish} c="w-full bg-green-600 text-lg">Finish Workout</Btn>
   <Btn onClick={()=>{if(confirm("Cancel and discard this workout?")){setAw(null);setRest(null)}}} c="w-full text-red-400">Cancel Workout</Btn>
  </div>;
 }
@@ -947,7 +955,7 @@ function WorkoutList({logs,setLogs,setExView,setSummary}){
     <div className="text-xs text-zinc-500">{dstr(l.date)} · {fmt(l.dur)}</div>
     <div className="text-sm text-zinc-300 mt-1">{sets} sets · {Math.round(vol).toLocaleString()} {l.unit}{(l.prs||[]).length>0&&<span className="ml-2 text-yellow-300 inline-flex items-center gap-1"><I n="trophy" s={14}/>{l.prs.length}</span>}</div></button>
    {open===l.id&&<div className="mt-3 space-y-3 border-t border-zinc-800 pt-3">
-    {l.ex.map((e,i)=><div key={i}><button onClick={()=>setExView(e.id)} className="text-blue-400 font-semibold text-sm underline decoration-dotted underline-offset-4 py-1">{e.name}</button>
+    {l.ex.map((e,i)=><div key={i}><button onClick={()=>setExView(e.id)} className="text-blue-400 font-semibold text-sm py-1">{e.name}</button>
      {e.note&&<div className="text-xs text-zinc-500 italic">{e.note}</div>}
      {e.sets.map((s,j)=><div key={j} className="text-sm text-zinc-300">{j+1}. {s.w} {e.unit||l.unit} × {s.r}</div>)}</div>)}
     <div className="flex gap-4"><button onClick={()=>setSummary(l)} className="text-blue-400 text-sm flex items-center gap-1 py-2"><I n="share" s={16}/>Highlights &amp; share</button><button onClick={()=>{if(confirm("Delete this workout?")){setLogs(logs.filter(x=>x.id!==l.id));if(window.Cloud&&Cloud.user)Cloud.delLog(l.id).catch(()=>{})}}} className="text-red-400 text-sm flex items-center gap-1 py-2"><I n="trash" s={16}/>Delete</button></div></div>}
@@ -1003,7 +1011,7 @@ function ExerciseDetail({id,info,name,logs,cfg,onClose}){
  let best=-1;const pts=data.map(d=>{const v=r1(d[met]);const pr=v>best;if(pr)best=v;return{date:d.date,v,pr}});
  return <div className="ov ov2 bg-zinc-950 overflow-y-auto"><div className="max-w-xl mx-auto p-4 space-y-4 pb-8">
   <div className="flex items-center gap-2"><button onClick={onClose} className="p-2 -ml-2 text-zinc-300"><I n="chevL" s={26}/></button><h2 className="font-bold text-lg">{nm}</h2></div>
-  <Demo info={info} nm={nm}/>
+  <Demo key={id} info={info} nm={nm}/>
   {!data.length?<p className="text-zinc-500 text-center py-6 text-sm">No history yet. Finish a workout with this exercise to see your progress graph.</p>:<>{rc&&<div className="card p-4 flex items-center gap-3"><div className="w-11 h-11 rounded-xl bg-yellow-400/10 text-yellow-300 flex items-center justify-center"><I n="trophy" s={22}/></div><div><div className="text-[11px] uppercase tracking-wider text-zinc-500">Personal record</div><div className="text-xl font-extrabold">{rc.w} {cfg.unit} × {rc.r}</div><div className="text-xs text-zinc-500">Heaviest weight · most reps at that weight</div></div></div>}<h3 className="font-bold">Progress</h3>
   <div className="grid grid-cols-3 gap-2">{METS.map(([k,l])=><button key={k} onClick={()=>setMet(k)} className={"rounded-xl p-3 text-left border-2 "+(met===k?"border-blue-500 bg-blue-600/10":"border-transparent bg-zinc-900")}>
    <div className="text-[11px] text-zinc-400">{l}</div><div className="text-lg font-bold">{r1(Math.max(...data.map(d=>d[k])))}</div><div className="text-[11px] text-zinc-500">{cfg.unit}</div></button>)}</div>
@@ -1066,20 +1074,20 @@ function Library({all,custom,setCustom,setExView}){
 }
 
 /* ---------- Settings ---------- */
+const SRow=({t,children})=><div className="flex items-center justify-between py-3 border-b border-zinc-800"><span>{t}</span>{children}</div>;
+const STog=({cfg,setCfg,k})=><button onClick={()=>setCfg({...cfg,[k]:!cfg[k]})} className={"w-14 h-8 rounded-full p-1 transition "+(cfg[k]?"bg-blue-600":"bg-zinc-700")}><div className={"w-6 h-6 bg-white rounded-full transition "+(cfg[k]?"translate-x-6":"")}/></button>;
 function Settings({cfg,setCfg,toggleUnit,onClose}){
- const Row=({t,children})=><div className="flex items-center justify-between py-3 border-b border-zinc-800"><span>{t}</span>{children}</div>;
- const Tog=({k})=><button onClick={()=>setCfg({...cfg,[k]:!cfg[k]})} className={"w-14 h-8 rounded-full p-1 transition "+(cfg[k]?"bg-blue-600":"bg-zinc-700")}><div className={"w-6 h-6 bg-white rounded-full transition "+(cfg[k]?"translate-x-6":"")}/></button>;
  return <div className="ov ov4 bg-black/70 flex items-end" onClick={onClose}>
   <div className="w-full max-w-xl mx-auto bg-zinc-900 rounded-t-3xl p-5 pb-6 max-h-full overflow-y-auto" onClick={e=>e.stopPropagation()}>
    <div className="flex justify-between mb-2"><h2 className="font-bold text-lg">Settings</h2><button onClick={onClose}><I n="x"/></button></div>
-   <Row t="Weight unit"><div className="flex bg-zinc-800 rounded-lg overflow-hidden">{["lbs","kg"].map(u=><button key={u} onClick={()=>toggleUnit(u)} className={"px-5 py-2 "+(cfg.unit===u?"bg-blue-600":"")}>{u}</button>)}</div></Row>
-   <Row t="Default rest timer"><select value={cfg.rest} onChange={e=>setCfg({...cfg,rest:+e.target.value})} className="p-2">{REST_OPTS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></Row>
+   <SRow t="Weight unit"><div className="flex bg-zinc-800 rounded-lg overflow-hidden">{["lbs","kg"].map(u=><button key={u} onClick={()=>toggleUnit(u)} className={"px-5 py-2 "+(cfg.unit===u?"bg-blue-600":"")}>{u}</button>)}</div></SRow>
+   <SRow t="Default rest timer"><select value={cfg.rest} onChange={e=>setCfg({...cfg,rest:+e.target.value})} className="p-2">{REST_OPTS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></SRow>
    <p className="text-xs text-zinc-500 py-2">Each exercise remembers its own rest time. Change it on the exercise during a workout; this default applies until you do.</p>
-   <Row t="Alarm sound when rest ends"><Tog k="sound"/></Row>
-   <Row t="Vibration"><Tog k="vibe"/></Row>
+   <SRow t="Alarm sound when rest ends"><STog cfg={cfg} setCfg={setCfg} k="sound"/></SRow>
+   <SRow t="Vibration"><STog cfg={cfg} setCfg={setCfg} k="vibe"/></SRow>
    <Btn onClick={ring} c="w-full bg-zinc-800 mt-4">Test alarm</Btn>
    <p className="text-xs text-zinc-500 pt-2">The alarm plays as media audio, so your ringer or silent switch doesn't mute it. Phone volume and Do Not Disturb still apply.</p>
-   <div className="text-center text-[11px] text-zinc-600 pt-4">GitThick · Revision {REV}</div>
+   <div className="text-center text-[11px] text-zinc-600 pt-4">GitThick · v{REV}</div>
   </div></div>;
 }
 
@@ -1193,59 +1201,90 @@ function Account({cfg,setCfg,sync,doSync,exportData,importData,git,setGit,gitMsg
   <div className="card p-4 space-y-3"><p className="text-sm text-zinc-400">Save everything to a file, or restore it on another phone or browser. No account needed.</p>
    <div className="flex gap-2"><Btn onClick={exportData} c="flex-1 bg-white/5 flex items-center justify-center gap-2"><I n="download" s={18}/>Export</Btn>
     <label className="flex-1 active:scale-[.97] rounded-xl font-semibold min-h-[48px] bg-white/5 flex items-center justify-center gap-2 cursor-pointer"><I n="upload" s={18}/>Import<input type="file" accept="application/json,.json" className="hidden" onChange={e=>{const f=e.target.files[0];if(f)importData(f);e.target.value=""}}/></label></div></div>
-  <div className="text-center text-[11px] text-zinc-600 pt-2">GitThick · Revision {REV}</div>
+  <div className="text-center text-[11px] text-zinc-600 pt-2">GitThick · v{REV}</div>
  </div></div>;
 }
 
-/* ---------- Anatomy + demo ---------- */
-const ACX=100;
-const spl=(P,mir)=>{const n=P.length,X=p=>ACX+(mir?-p[0]:p[0]),f=v=>Math.round(v*10)/10,g=(p,q,k)=>[f(X(p)+(X(q)-X(p))*k),f(p[1]+(q[1]-p[1])*k)];
- let d="M"+f(X(P[0]))+" "+P[0][1];
+/* ---------- Anatomy + demo (gray écorché-style model, generated as SVG) ---------- */
+const anatSVG=(()=>{
+const A_ANG=36,A_ORG="54 94";
+const spc=P=>{const n=P.length,f=v=>Math.round(v*10)/10;let d="M"+f(P[0][0])+" "+f(P[0][1]);
  for(let i=0;i<n;i++){const a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n],e=P[(i+2)%n];
-  const c1=[X(b)+(X(c)-X(a))/6,b[1]+(c[1]-a[1])/6],c2=[X(c)-(X(e)-X(b))/6,c[1]-(e[1]-b[1])/6];
-  d+="C"+f(c1[0])+" "+f(c1[1])+" "+f(c2[0])+" "+f(c2[1])+" "+f(X(c))+" "+f(c[1]);}
+  d+="C"+f(b[0]+(c[0]-a[0])/6)+" "+f(b[1]+(c[1]-a[1])/6)+" "+f(c[0]-(e[0]-b[0])/6)+" "+f(c[1]-(e[1]-b[1])/6)+" "+f(c[0])+" "+f(c[1]);}
  return d+"Z"};
-const fullP=P=>[...P,...P.slice(1,-1).reverse().map(p=>[-p[0],p[1]])];
-const rrR=(x,y,w,h,r)=>`M${x} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x}Z`;
-// body parts: [points, mirrored-pair?]
-const rrL=(x,y,w,h,r)=>`M${x} ${y}H${x-w+r}Q${x-w} ${y} ${x-w} ${y+r}V${y+h-r}Q${x-w} ${y+h} ${x-w+r} ${y+h}H${x}Z`;
-const BODY=[
- [fullP([[0,8],[12,11],[16,26],[14,40],[8,50],[0,53]]),0],
- [fullP([[0,46],[8,48],[8,60],[12,70],[0,72]]),0],
- [fullP([[0,64],[12,62],[30,68],[44,80],[43,94],[37,108],[33,124],[28,142],[30,158],[38,174],[44,192],[44,208],[34,220],[14,226],[0,228]]),0],
- [[[38,70],[50,74],[57,84],[58,100],[56,122],[53,146],[49,156],[44,158],[41,148],[40,128],[39,108],[36,88]],1],
- [[[46,150],[54,150],[58,164],[61,184],[62,200],[64,214],[65,232],[63,244],[58,246],[55,238],[54,222],[53,210],[50,196],[46,176],[44,160]],1],
- [[[2,210],[18,203],[36,208],[42,226],[40,248],[35,266],[31,280],[30,294],[28,306],[25,322],[22,340],[26,354],[32,362],[10,364],[11,352],[12,340],[12,322],[11,306],[10,290],[9,276],[7,258],[3,238]],1]];
-const FORE=[[44,150],[54,150],[58,164],[61,186],[62,202],[54,200],[50,184],[45,166]];
-const DELT_F=[[38,72],[46,74],[52,82],[53,96],[50,108],[44,108],[40,98],[37,86]];
-const DELT_S=[[50,74],[58,82],[58,100],[53,114],[49,110],[52,98],[52,86]];
-const RG={
- front:{
-  trap:[[[10,60],[24,64],[40,72],[44,80],[34,76],[18,72],[8,70]]],
-  chest:[[[1,76],[16,73],[32,76],[40,84],[38,98],[28,108],[14,110],[1,106]]],
-  obl:[[[13,108],[26,104],[34,116],[33,138],[31,160],[28,178],[20,184],[13,182],[14,156],[13,132]]],
-  fdelt:[DELT_F],sdelt:[DELT_S],
-  bi:[[[41,108],[48,104],[54,112],[55,128],[53,142],[48,148],[43,142],[40,126]]],
-  fore:[FORE],
-  quad:[[[4,214],[22,208],[40,214],[41,234],[37,256],[31,274],[20,277],[11,274],[7,256],[4,234]]],
-  calf:[[[20,290],[28,298],[27,316],[23,332],[17,328],[14,308],[14,294]]],
-  abd:[[[30,190],[40,198],[42,212],[36,218],[29,208]],[[3,222],[12,222],[15,244],[13,262],[6,258],[3,240]]]},
- back:{
-  lat:[[[13,130],[22,112],[36,98],[37,108],[33,124],[29,142],[28,156],[22,160],[14,150]]],
-  lback:[[[1,130],[11,128],[15,142],[14,162],[9,172],[1,174]]],
-  rdelt:[DELT_F],sdelt:[DELT_S],
-  tri:[[[41,104],[49,100],[55,110],[56,128],[54,144],[48,150],[43,144],[40,126]]],
-  fore:[FORE],
-  ham:[[[3,236],[14,233],[26,232],[38,236],[39,256],[35,274],[29,282],[15,282],[8,266],[4,250]]],
-  calf:[[[11,290],[20,286],[28,296],[30,312],[26,328],[19,336],[13,328],[10,308]]],
-  glute:[[[1,170],[14,164],[28,166],[39,178],[44,198],[42,216],[32,230],[18,234],[6,230],[1,220]]],
-  abd:[[[26,170],[38,174],[44,188],[42,202],[32,200],[25,186]],[[3,222],[12,222],[15,244],[13,262],[6,258],[3,240]]]}};
-const TRAPB=fullP([[0,60],[14,62],[30,70],[44,80],[36,92],[24,106],[12,128],[0,150]]);
-const ABS=[[112,14,12],[128,14,12],[144,14,11],[160,14,10],[176,14,8]].flatMap(([y,h,w])=>[rrR(101,y,w,h,4),rrL(99,y,w,h,4)]);
-const PARTD=BODY.flatMap(([P,pair])=>pair?[spl(P),spl(P,1)]:[spl(P)]);
-const RGD={front:{},back:{}};
-for(const v in RG)for(const k in RG[v])RGD[v][k]=RG[v][k].flatMap(P=>[spl(P),spl(P,1)]);
-RGD.front.abs=ABS;RGD.back={trap:[spl(TRAPB)],...RGD.back};
+const fl=P=>[...P,...P.slice(1,-1).reverse().map(([x,y])=>[-x,y])];
+const rr=(x,y,w,h,r)=>`M${x} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x}Z`;
+const S=(...a)=>a.map(spc);
+const LG=P=>P.map(([x,y])=>[x,y>262?Math.round((262+(y-262)*1.22)*10)/10:y]),SL=(...a)=>a.map(P=>spc(LG(P)));
+const HEAD=spc(fl([[0,6],[15,10],[20,28],[17,48],[9,62],[0,67]]));
+const SILC=[HEAD,spc(fl([[0,48],[10,50],[11,66],[20,80],[0,86]])),
+ spc(fl([[0,78],[20,74],[44,78],[64,90],[60,116],[52,142],[44,170],[40,196],[48,216],[58,234],[62,252],[30,274],[0,278]]))];
+const SILM=[
+ ["b",spc(LG([[3,252],[24,242],[50,246],[62,264],[62,292],[54,316],[44,336],[41,352],[39,376],[36,398],[33,416],[38,430],[44,442],[10,444],[13,430],[15,416],[17,396],[19,374],[20,352],[17,336],[13,316],[8,292],[4,270]]))],
+ ["a",spc([[-14,-20],[16,-26],[46,-20],[70,-15],[78,0],[70,15],[46,20],[16,26],[-14,20],[-18,0]])],
+ ["a",spc([[64,-16],[86,-20],[110,-14],[132,-10],[142,0],[132,10],[110,14],[86,19],[64,15],[58,0]])],
+ ["a",spc([[130,-8],[150,-11],[168,-7],[176,0],[168,8],[150,12],[130,8]])]];
+const BAND_F=spc(fl([[0,80],[5,90],[7,120],[6,160],[8,200],[6,240],[0,262]]));
+const DELT_S=[[-16,-20],[8,-30],[34,-22],[42,-8],[22,-5],[2,-3],[-16,-6]];
+const DELT_F=[[-16,-5],[2,-3],[22,-5],[42,-8],[44,0],[34,20],[8,28],[-14,18],[-20,0]];
+const BI=[[28,-12],[46,-16],[66,-12],[76,0],[66,12],[46,16],[30,12],[24,0]];
+const TRI=[[22,-19],[46,-20],[68,-15],[78,0],[68,15],[46,19],[24,18],[16,0]];
+const FORE=[[64,-15],[86,-19],[110,-13],[130,-9],[128,8],[108,13],[86,18],[64,14]];
+const WRIST=[[122,-6],[144,-4],[152,0],[144,4],[122,6]];
+const REG={
+ front:[
+  ["hip","b",30,S([[6,238],[22,234],[42,240],[48,254],[34,268],[10,272]])],
+  ["trap","b",-65,S([[10,60],[26,68],[46,78],[64,90],[54,94],[36,86],[16,84],[8,74]],[[8,52],[13,56],[18,76],[12,82],[7,66]])],
+  ["chest","b",75,S([[3,98],[12,90],[30,88],[52,93],[60,104],[58,120],[46,134],[28,140],[12,139],[3,130]])],
+  ["obl","b",30,S([[18,142],[34,136],[52,142],[54,166],[48,196],[42,218],[32,234],[20,238],[17,208],[17,176]],[[50,134],[58,130],[61,138],[54,144]],[[48,148],[56,144],[58,152],[51,157]],[[46,162],[53,158],[55,166],[48,171]])],
+  ["abs","b",0,[rr(3,140,14,14,5),rr(3,156,14,16,5),rr(3,174,13,17,5),rr(3,193,12,18,5),rr(3,213,10,20,5)]],
+  ["abd","b",20,SL([[44,234],[58,246],[62,264],[50,266],[44,250]],[[3,264],[12,270],[14,304],[12,330],[5,326],[3,298]])],
+  ["quad","b",0,SL([[14,252],[30,247],[38,268],[39,298],[36,326],[24,331],[17,322],[15,292],[14,270]],[[38,248],[56,258],[62,278],[60,306],[48,328],[40,330],[39,302],[40,270]],[[9,286],[18,284],[23,306],[23,328],[15,337],[8,324],[7,302]])],
+  ["calf","b",0,SL([[25,358],[35,360],[33,388],[28,408],[22,388]],[[37,352],[45,362],[43,388],[35,406],[34,378]],[[14,352],[22,354],[20,384],[16,404],[12,384]])],
+  ["sdelt","a",90,S(DELT_S)],["fdelt","a",90,S(DELT_F)],["bi","a",90,S(BI)],["fore","a",90,S(FORE)]],
+ back:[
+  ["trap","b",-35,S([[0,66],[16,62],[40,78],[64,90],[54,106],[38,130],[18,156],[0,168]])],
+  ["lat","b",55,S([[14,154],[32,130],[54,118],[58,134],[52,166],[44,192],[32,208],[18,210],[12,186]],[[34,100],[56,98],[60,114],[46,128],[30,118]])],
+  ["lback","b",0,S([[2,154],[13,152],[19,180],[19,210],[10,228],[2,230]])],
+  ["abd","b",20,SL([[40,208],[58,216],[64,236],[54,244],[42,232]],[[3,286],[10,290],[12,314],[9,334],[4,326]])],
+  ["ham","b",0,SL([[4,278],[23,282],[31,308],[31,332],[21,337],[8,328],[4,302]],[[28,284],[50,280],[62,292],[60,320],[48,338],[36,340],[32,316]])],
+  ["glute","b",-50,S([[2,204],[18,196],[42,202],[58,222],[62,248],[58,272],[42,284],[24,286],[10,276],[2,258]])],
+  ["calf","b",0,SL([[11,350],[23,344],[31,358],[31,382],[24,402],[14,394],[11,370]],[[33,346],[43,356],[45,380],[38,402],[33,398],[34,372]])],
+  ["sdelt","a",90,S(DELT_S)],["rdelt","a",90,S(DELT_F)],["tri","a",90,S(TRI)],["fore","a",90,S(FORE)]]};
+const DECOR={
+ front:[["b",SL([[44,228],[52,238],[14,266],[3,270],[3,260],[30,240]],[[21,334],[34,334],[36,347],[28,353],[19,347]],[[20,324],[33,324],[34,335],[22,335]],[[22,352],[30,352],[29,362],[23,362]],[[18,404],[36,404],[36,411],[18,411]])],["a",S(WRIST)]],
+ back:[["b",SL([[18,402],[28,402],[27,416],[19,416]])],["a",S(WRIST)]]};
+const SILREG=[["sil","b",0,[...SILC.slice(1),SILM[0][1]]],["sil","a",90,SILM.slice(1).map(m=>m[1])]];
+function anatSVG(view,on){
+ const R=REG[view],AR=`translate(${A_ORG}) rotate(${A_ANG})`,P=ds=>ds.map(d=>`<path d="${d}"/>`).join("");
+ const sides=f=>`<g>${f()}</g><g transform="scale(-1 1)">${f()}</g>`;
+ const frames=(list,paint)=>`<g>${list.filter(r=>r[1]==="b").map(paint).join("")}</g><g transform="${AR}">${list.filter(r=>r[1]==="a").map(paint).join("")}</g>`;
+ const sil=()=>SILM.map(([fr,d])=>fr==="a"?`<g transform="${AR}"><path d="${d}"/></g>`:`<path d="${d}"/>`).join("");
+ const plain=r=>P(r[3]),fib=r=>`<g transform="rotate(${r[2]})" filter="url(#anFib)"><g transform="rotate(${-r[2]})">${P(r[3])}</g></g>`,isOn=r=>on.includes(r[0]);
+ const hot=R.filter(isOn);
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 500" class="w-full"><defs>
+<radialGradient id="anMu" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="#d8d8de"/><stop offset=".55" stop-color="#9d9da5"/><stop offset="1" stop-color="#666670"/></radialGradient>
+<radialGradient id="anSk" cx=".42" cy=".35" r=".8"><stop offset="0" stop-color="#b4b4bc"/><stop offset="1" stop-color="#5f5f68"/></radialGradient>
+<linearGradient id="anTn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a2a2aa"/><stop offset=".5" stop-color="#ececf0"/><stop offset="1" stop-color="#a2a2aa"/></linearGradient>
+<radialGradient id="anHot" cx=".5" cy=".5" r=".62"><stop offset="0" stop-color="#ff1010"/><stop offset=".55" stop-color="#e50d0d" stop-opacity=".95"/><stop offset="1" stop-color="#d40f0f" stop-opacity=".45"/></radialGradient>
+<filter id="anFib" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".55 .045" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 -1.5"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+<filter id="anB1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="anB2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+<g transform="translate(210 0)">
+<g fill="#44444b" stroke="#141418" stroke-width="3.4" stroke-linejoin="round">${sides(sil)}${P(SILC)}</g>
+<g fill="#4c4c54">${sides(sil)}${P(SILC)}</g>
+<g fill="#000" opacity=".28">${sides(()=>frames(SILREG,fib))}</g>
+<g fill="url(#anSk)">${P([HEAD])}</g>
+${view==="front"?`<g fill="url(#anTn)">${P([BAND_F])}</g>`:`<g fill="#202025">${P([spc(fl([[0,84],[2,120],[3,200],[2,240],[0,252]]))])}</g>`}
+<g fill="url(#anMu)" stroke="#121216" stroke-opacity=".6" stroke-width=".9" stroke-linejoin="round">${sides(()=>frames(R,plain))}</g>
+<g fill="#000" opacity=".5">${sides(()=>frames(R,fib))}</g>
+<g fill="url(#anTn)" stroke="#2a2a30" stroke-width=".5">${sides(()=>frames(DECOR[view],r=>P(r[1])))}</g>
+${hot.length?`<g fill="#ff2a2a" opacity=".55" filter="url(#anB2)">${sides(()=>frames(hot,plain))}</g><g fill="url(#anHot)" filter="url(#anB1)">${sides(()=>frames(hot,plain))}</g><g fill="#000" opacity=".28">${sides(()=>frames(hot,fib))}</g>`:""}
+</g></svg>`;
+}
+
+return anatSVG;})();
+const AC={},getSVG=(v,on)=>{const k=v+on.join();return AC[k]||(AC[k]=anatSVG(v,on))};
 const LBL={chest:"Chest",fdelt:"Front delts",sdelt:"Side delts",rdelt:"Rear delts",bi:"Biceps",tri:"Triceps",fore:"Forearms",abs:"Abs",obl:"Obliques",quad:"Quads",calf:"Calves",trap:"Traps",lat:"Lats / upper back",lback:"Lower back",glute:"Glutes",abd:"Abductors",ham:"Hamstrings"};
 function regionsOf(e){const n=e.name||"",m=e.muscle,t=r=>r.test(n);
  if(m==="Chest")return["chest"];
@@ -1260,31 +1299,14 @@ function regionsOf(e){const n=e.name||"",m=e.muscle,t=r=>r.test(n);
  if(m==="Calves")return["calf"];
  if(m==="Core")return t(/Oblique|Woodchop|Twist|Side Bend|Pallof|Side Plank|Suitcase|Rotation/)?["abs","obl"]:["abs"];
  return[];}
-/*JSX*/
-function Body({view,on}){
- const cold=[],hot=[];
- Object.keys(RGD[view]).forEach(k=>RGD[view][k].forEach(d=>(on.includes(k)?hot:cold).push(d)));
- const P=PARTD.map((d,i)=><path key={i} d={d}/>),H=()=>hot.map((d,i)=><path key={i} d={d}/>);
- return <svg viewBox="0 0 200 372" className="w-full">
-  <defs>
-   <linearGradient id="anBd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#5d5d66"/><stop offset=".45" stopColor="#d9d9de"/><stop offset=".6" stopColor="#c9c9cf"/><stop offset="1" stopColor="#5d5d66"/></linearGradient>
-   <radialGradient id="anMu" cx=".42" cy=".38" r=".75"><stop offset="0" stopColor="#fff" stopOpacity=".38"/><stop offset=".6" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".3"/></radialGradient>
-   <radialGradient id="anHot" cx=".5" cy=".5" r=".62"><stop offset="0" stopColor="#ff1010"/><stop offset=".55" stopColor="#e50d0d" stopOpacity=".95"/><stop offset="1" stopColor="#d40f0f" stopOpacity=".45"/></radialGradient>
-   <filter id="anB1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter>
-   <filter id="anB2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
-  </defs>
-  <g stroke="#2e2e35" strokeWidth="2" strokeLinejoin="round" fill="#8a8a92">{P}</g>
-  <g fill="url(#anBd)">{P}</g>
-  <g fill="url(#anMu)" stroke="#000" strokeOpacity=".25" strokeWidth=".6" strokeLinejoin="round">{cold.map((d,i)=><path key={i} d={d}/>)}</g>
-  {hot.length>0&&<g><g fill="#ff2a2a" opacity=".55" filter="url(#anB2)">{H()}</g><g fill="url(#anHot)" filter="url(#anB1)">{H()}</g><g fill="url(#anMu)" stroke="#5a0000" strokeOpacity=".4" strokeWidth=".6" strokeLinejoin="round" opacity=".5">{H()}</g></g>}
- </svg>;
-}
 function Demo({info,nm}){
+ const [vw,setVw]=useState(null);
  if(!info||!info.muscle)return null;
- const on=regionsOf(info);
+ const on=regionsOf(info),view=vw||(on.some(k=>["chest","fdelt","bi","abs","obl","quad"].includes(k))?"front":"back");
  const q=encodeURIComponent(nm.replace(/\(.*?\)/g,"").trim()+" exercise proper form");
  return <div className="card p-4 space-y-3">
-  <div className="flex justify-center gap-1 rounded-xl bg-black/25 py-3 px-2">{["front","back"].map(v=><div key={v} className="flex-1 max-w-[10rem] text-center"><Body view={v} on={on}/><div className="text-[11px] text-zinc-500 capitalize">{v}</div></div>)}</div>
+  <div className="rounded-xl bg-black/30 py-2 px-1"><div className="max-w-md mx-auto" dangerouslySetInnerHTML={{__html:getSVG(view,on)}}/></div>
+  <div className="grid grid-cols-2 gap-1 card !rounded-xl p-1 text-sm max-w-[16rem] mx-auto">{["front","back"].map(v=><button key={v} onClick={()=>setVw(v)} className={"py-2 rounded-lg capitalize "+(view===v?"bg-blue-600 font-semibold":"text-zinc-400")}>{v}</button>)}</div>
   <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-zinc-500">Works:</span>
    {on.map(k=><span key={k} className="px-2 py-1 rounded-full bg-red-500/20 text-red-300 text-xs">{LBL[k]}</span>)}
    <span className="text-xs text-zinc-500">· {info.equip}</span></div>
