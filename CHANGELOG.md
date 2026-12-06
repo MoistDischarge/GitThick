@@ -2,6 +2,10 @@
 
 To go back, copy the files from `revisions/rev-N/` over the files in the repo root and push.
 
+## 0.10
+- Muscle model now uses your realistic anatomy images (front and back), shown in gray with the worked muscles in red; new setting to switch the model to natural colors
+- New `img/` folder with the two model images (must be uploaded with the other files)
+
 ## 0.9  (follows Rev 6; folder: revisions/v0.9)
 - New gray écorché-style muscle model (front/back toggle, muscle fibres, tendons, red heat-map glow)
 - Fixed the default rest timer setting glitching and refusing to change
