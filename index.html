@@ -54,7 +54,7 @@ const I=({n,s=20,c=""})=><svg width={s} height={s} viewBox="0 0 24 24" fill="non
 const BOOTY="M12 7.5C10.5 4.5 4.5 4.5 3.2 10.2 2.3 14.5 5 19.5 9 19.5c1.3 0 2.2-.6 3-1.8.8 1.2 1.7 1.8 3 1.8 4 0 6.7-5 5.8-9.3C19.5 4.5 13.5 4.5 12 7.5ZM12 7.5v10.2";
 const Booty=()=><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BOOTY}/></svg>;
 
-const REV="0.10";
+const REV="0.10.1";
 
 /* ---------- Data ---------- */
 const MUSCLES=["Chest","Back","Shoulders","Biceps","Triceps","Quads","Glutes","Abductors","Hamstrings","Calves","Core"];
@@ -596,7 +596,9 @@ const KEEP=wavUrl(t=>Math.sin(2*Math.PI*25*t)*.003,2);
 let AU;const aud=()=>AU||(AU=new Audio());
 const keepOn=()=>{try{const a=aud();a.src=KEEP;a.loop=true;a.volume=1;a.play().catch(()=>{})}catch{}};
 const keepOff=()=>{try{if(AU&&AU.loop)AU.pause()}catch{}};
-const ring=()=>{try{const a=aud();a.loop=false;a.src=ALARM;a.currentTime=0;a.volume=1;a.play().catch(()=>{})}catch{}};
+const ring=()=>{try{const a=aud();a.loop=false;a.muted=false;a.src=ALARM;a.currentTime=0;a.volume=1;a.play().catch(()=>{})}catch{}};
+// Silent (muted) play/pause once so the browser lets the alarm play later, without taking audio focus (which would lower other apps' music).
+const unlockAlarm=()=>{try{const a=aud();a.muted=true;a.loop=false;a.src=ALARM;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false});else a.muted=false}catch{}};
 const Btn=({c="",...p})=><button {...p} className={"active:scale-[.97] rounded-xl font-semibold tracking-tight min-h-[48px] px-4 "+(/bg-blue-600(?!\/)/.test(c)?"btn-p ":"")+c}/>;
 
 /* ---------- Records + highlights helpers ---------- */
@@ -645,14 +647,18 @@ function App(){
  const ex=id=>all.find(e=>e.id===id)||{name:"Deleted exercise",muscle:"",equip:""};
 
  useEffect(()=>{if(!aw&&!rest)return;const t=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(t)},[!!aw,!!rest]);
+ const firedEnd=useRef(0);
+ const fireRest=()=>{
+  if(!rest||rest.done||firedEnd.current===rest.end)return;firedEnd.current=rest.end;
+  if(cfg.sound!==false)ring(); if(cfg.vibe&&navigator.vibrate)navigator.vibrate([300,100,300,100,300]);
+  setRest(r=>r&&r.end===rest.end?{...r,done:true}:r);
+ };
  useEffect(()=>{
   if(!rest||rest.done)return;
-  const t=setTimeout(()=>{
-   if(cfg.sound!==false)ring(); if(cfg.vibe&&navigator.vibrate)navigator.vibrate([300,100,300,100,300]);
-   setRest(r=>r&&r.end===rest.end?{...r,done:true}:r);
-  },Math.max(0,rest.end-Date.now()));
+  const t=setTimeout(fireRest,Math.max(0,rest.end-Date.now()));
   return()=>clearTimeout(t);
  },[rest&&rest.end,rest&&rest.done]);
+ useEffect(()=>{if(rest&&!rest.done&&now>=rest.end)fireRest()},[now]);
  useEffect(()=>{if(!rest||rest.done)keepOff()},[!rest,rest&&rest.done]);
  useEffect(()=>{if(rest&&rest.done&&now>rest.end+8000)setRest(null)},[now,rest]);
  useEffect(()=>{const f=()=>setNow(Date.now());document.addEventListener("visibilitychange",f);return()=>document.removeEventListener("visibilitychange",f)},[]);
@@ -886,7 +892,7 @@ function Workout({aw,upd,ex,prev,newSet,cfg,setCfg,rest,setRest,now,finish,setAw
   const e=aw.ex[ei],s=e.sets[si],p=prev(e.id,si);
   upd(a=>{const t=a.ex[ei].sets[si];t.done=!s.done;if(t.done&&p){if(t.w==="")t.w=conv(String(p.w),p.unit,a.unit);if(t.r==="")t.r=String(p.r)}});
   const rs=restFor(e.id);
-  if(!s.done&&rs>0){keepOn();setRest({end:Date.now()+rs*1000,total:rs*1000,done:false,name:ex(e.id).name})}
+  if(!s.done&&rs>0){if(cfg.keepAlive)keepOn();else unlockAlarm();setRest({end:Date.now()+rs*1000,total:rs*1000,done:false,name:ex(e.id).name})}
  };
  const move=(ei,d)=>upd(a=>{const j=ei+d;if(j<0||j>=a.ex.length)return;[a.ex[ei],a.ex[j]]=[a.ex[j],a.ex[ei]]});
  return <div className="space-y-4">
@@ -1086,6 +1092,8 @@ function Settings({cfg,setCfg,toggleUnit,onClose}){
    <SRow t="Muscle model colors"><select value={cfg.anatColor||"gray"} onChange={e=>setCfg({...cfg,anatColor:e.target.value})} className="p-2"><option value="gray">Gray</option><option value="natural">Natural</option></select></SRow>
    <SRow t="Alarm sound when rest ends"><STog cfg={cfg} setCfg={setCfg} k="sound"/></SRow>
    <SRow t="Vibration"><STog cfg={cfg} setCfg={setCfg} k="vibe"/></SRow>
+   <SRow t="Keep timer alive with screen off"><STog cfg={cfg} setCfg={setCfg} k="keepAlive"/></SRow>
+   <p className="text-xs text-zinc-500 pt-2">Off by default so your music keeps its volume. Turn it on if the alarm doesn't go off when your screen locks during a rest; it plays an inaudible sound that can lower other audio.</p>
    <Btn onClick={ring} c="w-full bg-zinc-800 mt-4">Test alarm</Btn>
    <p className="text-xs text-zinc-500 pt-2">The alarm plays as media audio, so your ringer or silent switch doesn't mute it. Phone volume and Do Not Disturb still apply.</p>
    <div className="text-center text-[11px] text-zinc-600 pt-4">GitThick · v{REV}</div>

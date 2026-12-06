@@ -2,6 +2,9 @@
 
 To go back, copy the files from `revisions/rev-N/` over the files in the repo root and push.
 
+## 0.10.1
+- Rest timer no longer lowers music volume (the inaudible background sound is now opt-in via Settings > Keep timer alive with screen off)
+
 ## 0.10
 - Muscle model now uses your realistic anatomy images (front and back), shown in gray with the worked muscles in red; new setting to switch the model to natural colors
 - New `img/` folder with the two model images (must be uploaded with the other files)
